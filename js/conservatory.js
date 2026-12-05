@@ -303,4 +303,4 @@ function drawConservatoryDecor() {
   }
 }
 
-Object.assign(ROOMS.conservatory, { draw: drawConservatory, decor: drawConservatoryDecor, light: drawConservatoryLight });
+Object.assign(ROOMS.conservatory, { garden: [330, 250], draw: drawConservatory, decor: drawConservatoryDecor, light: drawConservatoryLight });

@@ -170,6 +170,7 @@ function draw() {
   R.decor();
   R.light(dirt);
   drawWebs();
+  drawSpiders();
   if (roomFade > 0) { ctx.fillStyle = `rgba(21,16,14,${roomFade})`; ctx.fillRect(0, 0, VW, VH); roomFade = Math.max(0, roomFade - .05); }
   ctx.restore();
   ctx.strokeStyle = 'rgba(184,145,79,.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(-3, -3, VW + 6, VH + 6, 8); ctx.stroke();

@@ -431,4 +431,4 @@ function drawMoreDecor() {
 }
 
 // The study's drawing, registered with its room.
-Object.assign(ROOMS.study, { draw: drawRoom, decor: drawDecor, light: drawLight });
+Object.assign(ROOMS.study, { garden: [200, 180], draw: drawRoom, decor: drawDecor, light: drawLight });

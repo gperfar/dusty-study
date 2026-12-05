@@ -2,10 +2,10 @@
 // The game files are cached on first visit. Every later visit is served from the cache instantly
 // while a fresh copy is fetched in the background, so an update shows up on the next launch.
 // Bump VERSION when the list of files changes.
-const VERSION = 'dusty-study-v5';
+const VERSION = 'dusty-study-v6';
 const FILES = ['./', './index.html', './manifest.webmanifest', './css/style.css',
   './js/core.js', './js/webs.js', './js/state.js', './js/physics.js', './js/audio.js', './js/sky.js',
-  './js/room.js', './js/conservatory.js', './js/library.js', './js/render.js', './js/ui.js', './js/main.js',
+  './js/room.js', './js/conservatory.js', './js/library.js', './js/spiders.js', './js/render.js', './js/ui.js', './js/main.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 
 self.addEventListener('install', e => {

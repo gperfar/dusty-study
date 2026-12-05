@@ -1,7 +1,7 @@
 html,body{margin:0;height:100%;background:#15100e;overflow:hidden;
   font-family:"EB Garamond",Georgia,"Times New Roman",serif;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;
   padding:calc(env(safe-area-inset-top) + 12px) 14px 0;pointer-events:none}
 .pill{background:#efe3c8;color:#2a1c14;border:1px solid #b8914f;border-radius:4px;padding:4px 12px 5px;
@@ -69,3 +69,17 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:b
 #tidyPill{pointer-events:auto;cursor:default}
 #dev{bottom:calc(env(safe-area-inset-bottom) + 50px)}
 #dev[hidden]{display:none}
+
+/* the spider journal */
+#journalBtn{display:flex;align-items:center;justify-content:center;color:#2a1c14}
+#journalBtn[hidden]{display:none}
+#journalBtn.nudge{animation:nudge 1.6s ease-in-out infinite}
+#journalPage{margin:6px 0 10px}
+.jart{display:flex;justify-content:center;border-radius:4px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(184,145,79,.35)}
+.jart canvas{display:block}
+.jtext{margin-top:8px}
+.jtext .trivia{font-size:16px;font-style:italic;line-height:1.35;margin:8px 0 0;color:#2a1c14}
+.ar{font-size:12px;font-style:italic;font-weight:600;color:#2f4a3a;border:1px solid rgba(47,74,58,.5);border-radius:3px;padding:0 5px;vertical-align:3px}
+#journalGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;border-top:1px solid rgba(184,145,79,.55);padding-top:10px}
+.jtile{padding:2px;border:1px solid rgba(184,145,79,.4);border-radius:4px;background:#f4ead4;cursor:pointer;display:flex;justify-content:center}
+.jtile.sel{border-color:#2a1c14;box-shadow:0 0 0 1px #2a1c14}

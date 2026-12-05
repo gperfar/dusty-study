@@ -32,6 +32,7 @@ let snagged = [], T = 0;
 function step() {
   T++;
   suck();
+  spiderStep();
   for (const w of webs) {
     if (w.alpha < 1) w.alpha = Math.min(1, w.alpha + 0.015);
     if (w.build < 1) w.build = Math.min(1, w.build + 1 / 260);
@@ -67,6 +68,7 @@ function step() {
     const w = webs[i];
     if (w.alive > 0) continue;
     webs.splice(i, 1);
+    if (w.spider) spiderFlee(w);                      // its web is gone: off it scurries
     if (w.touched) {
       const bonus = w.kind === 'gold' ? 100 : w.kind === 'giant' ? 150 : CLEAR_BONUS;
       const label = w.kind === 'gold' ? 'Golden web! ' : w.kind === 'giant' ? 'Giant web cleared! ' : 'Cleared! ';
@@ -111,6 +113,7 @@ function knockDust(w, x, y) {
   save();
 }
 function sweep(x0, y0, x1, y1) {
+  spiderDodge(x1, y1);                               // spiders hop out of the duster's way
   for (const w of webs) {
     if (w.dustedNow) continue;                        // this stroke already knocked its dust off
     for (const q of w.P) {
@@ -186,10 +189,13 @@ function release() {
 function toV(e) { return { x: (e.clientX - OX) / S, y: (e.clientY - OY) / S }; }
 cv.addEventListener('pointerdown', e => {
   audio(); cv.setPointerCapture(e.pointerId);
-  const p = toV(e); ptr.x = p.x; ptr.y = p.y; ptr.down = true; if (vacuum()) humStart(); sweep(p.x, p.y, p.x, p.y);
+  const p = toV(e);
+  if (spiderPointerDown(p)) return;                    // pressing on a spider: hold to catch it
+  ptr.x = p.x; ptr.y = p.y; ptr.down = true; if (vacuum()) humStart(); sweep(p.x, p.y, p.x, p.y);
 });
 cv.addEventListener('pointermove', e => {
   flushHaptic();
+  if (spiderPointerMove(toV(e))) return;
   const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
   for (const ev of (evs.length ? evs : [e])) {
     const p = toV(ev);
@@ -197,5 +203,5 @@ cv.addEventListener('pointermove', e => {
     ptr.x = p.x; ptr.y = p.y;
   }
 });
-cv.addEventListener('pointerup', release);
-cv.addEventListener('pointercancel', release);
+cv.addEventListener('pointerup', () => { if (!spiderPointerUp()) release(); });
+cv.addEventListener('pointercancel', () => { if (!spiderPointerUp()) release(); });

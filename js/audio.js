@@ -28,7 +28,7 @@ function flushHaptic() {
 
 // ---------- settings (kept per phone, separate from the save) ----------
 const SETTINGS_KEY = 'dusty-settings-v1';
-const settings = Object.assign({ sfx: true, rain: true, clock: true, candle: true, weather: false },
+const settings = Object.assign({ sfx: true, rain: true, clock: true, candle: true, weather: false, spiders: true },
   (() => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch (e) { return {}; } })());
 function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {} }
 

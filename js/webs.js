@@ -18,11 +18,13 @@ class Web {
   // Restore from a save: re-break the threads that were broken and quietly drop any loose bits.
   restore(o) {
     if (o.kind) this.kind = o.kind;
+    if (o.spider) this._spider = o.spider;            // attached once the web is fully restored
     if (o.dead && o.n === this.L.length) {
       for (const k of o.dead.split(',')) { const s = this.L[parseInt(k, 36)]; if (s && s.alive) { s.alive = false; this.alive--; } }
       recompute(this);
       for (const q of this.P) if (q.fall) { q.dead = true; for (const s of q.adj) if (s.alive) { s.alive = false; this.alive--; } }
     }
+    if (this._spider) { attachSpider(this, this._spider); delete this._spider; }
     return this;
   }
   deadList() { const d = []; this.L.forEach((s, i) => { if (!s.alive) d.push(i.toString(36)); }); return d.join(','); }

@@ -278,4 +278,4 @@ function drawLibraryDecor() {
   }
 }
 
-Object.assign(ROOMS.library, { draw: drawLibrary, decor: drawLibraryDecor, light: drawLibraryLight });
+Object.assign(ROOMS.library, { garden: [200, 150], draw: drawLibrary, decor: drawLibraryDecor, light: drawLibraryLight });

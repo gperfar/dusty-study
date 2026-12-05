@@ -34,7 +34,7 @@ const DECOR = [                // room: which room it belongs in (the study unle
 ];
 function newState() {
   return { v: 1, lastTick: Date.now(), silk: 0, room: 'study', unlocked: ['study'], rooms: { study: { webs: [], carry: 0 } },
-    tools: { capacity: 0, reach: 0 }, decor: {}, hidden: {}, streak: { n: 0, day: '' } };
+    tools: { capacity: 0, reach: 0 }, decor: {}, hidden: {}, streak: { n: 0, day: '' }, journal: {} };
 }
 function tier(id) { return (state && state.tools && state.tools[id]) || 0; }
 // The tool in hand: any level bought so far. Defaults to the best one owned.
@@ -55,6 +55,7 @@ function serializeWebs(list) {
   return list.filter(w => w.alive > 0).map(w => {
     const o = { spot: w.spot, seed: w.seed };
     if (w.kind) o.kind = w.kind;
+    if (w.spider) o.spider = w.spider.id;
     if (w.alive < w.total) { o.n = w.L.length; o.dead = w.deadList(); }   // remember half-cleared webs
     return o;
   });
@@ -69,6 +70,7 @@ function migrate(st) {
   st.unlocked = (st.unlocked || ['study']).filter(id => ROOMS[id]);
   if (!st.unlocked.includes('study')) st.unlocked.unshift('study');
   if (!st.room || !st.unlocked.includes(st.room)) st.room = 'study';
+  st.journal = st.journal || {};
   return st;
 }
 function load() {
@@ -103,16 +105,18 @@ function spawnWeb(room = curRoom(), spin, old) {
   const pick = pool.filter(i => count[i] === least), spot = pick[Math.floor(Math.random() * pick.length)];
   const seed = Math.floor(Math.random() * 2 ** 31), roll = Math.random();
   const kind = roll < GOLD_CHANCE ? 'gold' : roll < GOLD_CHANCE + (old ? DUSTY_CHANCE_OLD : DUSTY_CHANCE) ? 'dusty' : undefined;
-  if (!live) { const o = { spot, seed }; if (kind) o.kind = kind; list.push(o); return o; }
-  const w = new Web(spot, seed, room); w.kind = kind;
+  const spider = maybeSpider(room, kind);                // now and then, a little spider comes with it
+  if (!live) { const o = { spot, seed }; if (kind) o.kind = kind; if (spider) o.spider = spider; list.push(o); return o; }
+  const w = new Web(spot, seed, room); w.kind = kind; if (spider) attachSpider(w, spider);
   if (spin) { w.build = 0; w.alpha = 1; if (w.kind === 'gold') { glint(); toast('A golden web is being spun. Catch it for triple silk!'); } }
   webs.push(w);
   return w;
 }
 function addGiant(room) {
   const R = ROOMS[room], seed = Math.floor(Math.random() * 2 ** 31);
-  if (room !== curRoom()) { roomData(room).webs.push({ spot: R.giant, seed, kind: 'giant' }); return; }
-  const w = new Web(R.giant, seed, room); w.kind = 'giant'; webs.push(w);
+  const spider = maybeSpider(room, 'giant');
+  if (room !== curRoom()) { const o = { spot: R.giant, seed, kind: 'giant' }; if (spider) o.spider = spider; roomData(room).webs.push(o); return; }
+  const w = new Web(R.giant, seed, room); w.kind = 'giant'; if (spider) attachSpider(w, spider); webs.push(w);
 }
 const houseClean = () => state.unlocked.every(id => webCount(id) === 0);
 const roomLabel = id => 'the ' + ROOMS[id].short.toLowerCase();   // "the study", "the conservatory"
@@ -176,7 +180,7 @@ let roomFade = 0;
 function switchRoom(id) {
   if (id === curRoom() || !state.unlocked.includes(id) || ptr.down) return;
   save();                                               // keeps the room you're leaving exactly as it is
-  state.room = id; webs = liveWebs(id); snagged = []; ghostWeb = null; roomFade = 1;
+  state.room = id; webs = liveWebs(id); snagged = []; ghostWeb = null; roomFade = 1; hold = null; fleeing = [];
   save(); renderRoomTabs();
 }
 function nextLockedRoom() { return ROOM_ORDER.find(id => !state.unlocked.includes(id)); }
