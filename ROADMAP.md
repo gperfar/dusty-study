@@ -13,10 +13,11 @@ When an item is done, tick its box and add a one-line note under it if anything 
 ## Where things stand (Dec 2026)
 
 - **Live at https://gperfar.github.io/dusty-study/** (GitHub Pages, from the public repo `gperfar/dusty-study`, branch `main`). Pushing to `main` updates it within a minute or two; installed copies pick up the update on their next launch.
-- **Files:** `index.html` holds the game (HTML + CSS + JS, no build step); `sw.js` gives offline play; `manifest.webmanifest` and `icons/` make it installable. For local testing, run `python3 -m http.server 8000` in the project folder.
+- **Files** (no build step): `index.html` is the page; `css/style.css` the styling; `js/` holds the game as plain scripts that load in order and share one scope: `core.js` (config, canvas), `webs.js` (web shapes and spots), `state.js` (shop catalogue, saving, spawning), `physics.js` (threads, sweeping, input), `audio.js` (sound, ambience, haptics), `room.js` (drawing the study), `render.js` (webs, tools, effects), `ui.js` (shop, settings, hints, save book), `main.js` (loop and start-up). `sw.js` gives offline play: **add any new file to its list and bump `VERSION`**. `manifest.webmanifest` and `icons/` make it installable. For local testing, run `python3 -m http.server 8000` in the project folder.
 - **Save book** (bottom of the shop): copy a save code and load it on another phone or address.
 - **Settings** (gear, top right): sound effects, rain, clock and candle ambience on/off, and start over. Settings and first-time hints are stored per phone, separate from the save.
 - **Webs look alive:** dewdrops that twinkle, a sheen drifting across the threads, sparks on snaps, and webs that appear while you play are spun strand by strand.
+- **Web variety:** golden webs (1 in 20, triple silk, +100 bonus), old dusty webs (first pass knocks the dust off, more of them after 2+ days away), and a giant web after 5+ days away (+150). Half-cleared webs are remembered exactly.
 - **Room:** dark academia study with a bookcase, writing desk and chair, gothic window, banker's lamp and candles. Webs can grow in 22 spots, and a spot can hold a second web once every spot has one.
 - **Webs:** simulated threads that stretch and snap. One new web every 3 hours away, capped at 32 (so 4 days away fills the room). Saved on each phone (`localStorage`).
 - **Cleaning tool levels:** feather duster (holds 70) → ostrich plume (1,500) → lambswool (4,000) → Grand Duster (9,000) → brass hand vacuum (20,000) → Copper Steam Vacuum (45,000, holds 450). Vacuums pull loose threads toward the nozzle and swallow broken-off pieces, but anchored threads still need sweeping and the bag still fills, so a full room takes several trips.
@@ -24,10 +25,9 @@ When an item is done, tick its box and add a one-line note under it if anything 
 - **Testing buttons** at the bottom: +3 h, +1 day, +4 days, +1000 silk, reset.
 
 **Known gaps**
-- A half-cleared web comes back whole after you close the game.
 - No haptics on iPhone (web pages can't vibrate there; see item 17).
 
-**Tuning numbers** live in the `<script>` in `index.html`: `SPAWN_MS` (time per new web), `CLEAR_BONUS`, `MAX_WEBS` / `MAX_PER_SPOT`, plus the `TOOLS` table (prices, capacities, vacuum suction) and `DECOR` table.
+**Tuning numbers:** `SPAWN_MS` (time per new web) and `CLEAR_BONUS` in `js/core.js`; `MAX_WEBS` / `MAX_PER_SPOT`, `GOLD_CHANCE` / `DUSTY_CHANCE` / `GIANT_AFTER_MS`, and the `TOOLS` (prices, capacities, vacuum suction) and `DECOR` tables in `js/state.js`.
 
 **House rules**
 - No cats. Spiders stay off-screen unless she says otherwise.
@@ -49,7 +49,7 @@ Done Dec 2026: local repo on `main`, not pushed anywhere.
 
 ### [ ] 1. Tuning pass — S
 **Why:** the numbers are guesses. After a few days of real play you'll know whether webs come too fast, the duster fills too soon, or prices feel off.
-> **Prompt:** We've played The Dusty Study for a few days. Here's how it felt: _[webs too fast/slow, duster fills too fast/slow, threads too easy/hard to snap, shop too cheap/expensive]_. Tune `SPAWN_MS`, `MAX_WEBS`, tool capacities and vacuum suction, thread snap strength and shop prices to match, and move all tuning numbers into one clearly labelled config block at the top of the script.
+> **Prompt:** We've played The Dusty Study for a few days. Here's how it felt: _[webs too fast/slow, duster fills too fast/slow, threads too easy/hard to snap, shop too cheap/expensive]_. Tune `SPAWN_MS`, `MAX_WEBS`, rare web chances, tool capacities and vacuum suction, thread snap strength and shop prices to match, and move all tuning numbers into one clearly labelled config block at the top of the script.
 
 ### [ ] 2. Hide the testing buttons — S
 **Why:** the +3 h / +1000 silk buttons make it too easy to cheat.
@@ -73,15 +73,15 @@ Done Dec 2026: audio uses the 'ambient' session on iPhone, so it follows the sil
 
 ## Phase 2 — Deeper game loop
 
-### [ ] 6. Split the code into files — M
+### [x] 6. Split the code into files — M
 **Why:** `index.html` is past 1,000 lines. Splitting it now makes everything after this easier and safer.
 > **Prompt:** Split `index.html` into a few plain JavaScript modules (physics, webs and spots, room drawing, decorations, shop, audio, save data) plus a CSS file, without changing any behaviour. No build tools unless really needed; it must still run with `python3 -m http.server`.
 
-### [ ] 7. Remember half-cleared webs — S
+### [x] 7. Remember half-cleared webs — S
 **Why:** coming back to find a half-swept web whole again feels unfair.
 > **Prompt:** Save the state of partially cleared webs, so that closing and reopening the game shows them as they were left (broken threads stay broken) instead of whole again.
 
-### [ ] 8. Web variety and rare webs — M
+### [x] 8. Web variety and rare webs — M
 **Why:** surprises make the 2–3 visits a day worth it.
 > **Prompt:** Add web variety: an occasional rare golden web worth lots of silk, old dusty webs that need two passes, and after a long absence (5+ days) one giant web across a big part of the room. Make rare webs feel special when found (a glint, a sound, a toast).
 

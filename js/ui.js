@@ -1,0 +1,166 @@
+'use strict';
+// The Dusty Study: Shop and settings panels, first-time hints, save book and toasts.
+// Scripts share one global scope and load in order (see index.html).
+
+// ---------- shop panel ----------
+const shopEl = document.getElementById('shop');
+function itemRow(kicker, name, desc, key, cost, ownedText) {
+  const btn = ownedText ? `<button class="buy owned" disabled>${ownedText}</button>`
+    : `<button class="buy${silk < cost ? ' poor' : ''}" data-buy="${key}">${cost} silk</button>`;
+  return `<div class="item"><div class="info">${kicker ? `<div class="kicker">${kicker}</div>` : ''}<div class="name">${name}</div>` +
+    `${desc ? `<div class="desc">${desc}</div>` : ''}</div>${btn}</div>`;
+}
+function renderShop() {
+  document.getElementById('purse').textContent = silk;
+  document.getElementById('ownedTools').innerHTML = TOOLS.capacity.tiers.slice(0, tier('capacity') + 1).map((t, i) => {
+    const btn = i === inHand() ? '<button class="buy owned" disabled>In hand</button>' : `<button class="buy use" data-use="${i}">Use</button>`;
+    return `<div class="item"><div class="info"><div class="kicker">Level ${i + 1}</div><div class="name">${t.name}</div>` +
+      `<div class="desc">Holds ${t.val}${t.vac ? ', with suction' : ''}.</div></div>${btn}</div>`;
+  }).join('');
+  document.getElementById('toolList').innerHTML = Object.entries(TOOLS).map(([id, t]) => {
+    const k = tier(id), next = t.tiers[k + 1];
+    return next ? itemRow(`${t.label} · level ${k + 2} of ${t.tiers.length}`, next.name, next.desc, 'tool:' + id, next.cost)
+      : itemRow(`${t.label} · level ${k + 1} of ${t.tiers.length}`, t.tiers[k].name, 'The finest there is.', '', 0, 'Owned');
+  }).join('');
+  document.getElementById('decorList').innerHTML = DECOR.map(d =>
+    itemRow('', d.name, d.desc, 'decor:' + d.id, d.cost, hasDecor(d.id) ? 'In the study' : '')).join('');
+}
+function openShop() { if (ptr.down) return; document.querySelector('#silk .cta').classList.remove('nudge'); renderShop(); shopEl.classList.add('open'); shopEl.setAttribute('aria-hidden', 'false'); }
+function closeShop() { shopEl.classList.remove('open'); shopEl.setAttribute('aria-hidden', 'true'); }
+function celebrate(x, y, text) {
+  floaters.push({ x, y: y - 6, text, life: 1.4, big: true });
+  for (let i = 0; i < 26; i++) {
+    const a = Math.random() * PI * 2, v = .6 + Math.random() * 2.2;
+    puffs.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.2, life: 1, r: .8 + Math.random() * 1.8, c: '232,199,122' });
+  }
+}
+function buy(key, btn) {
+  const [kind, id] = key.split(':');
+  const item = kind === 'tool' ? TOOLS[id].tiers[tier(id) + 1] : DECOR.find(d => d.id === id);
+  if (!item || (kind === 'decor' && hasDecor(id))) return;
+  if (silk < item.cost) {
+    btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake');
+    btn.textContent = `${item.cost - silk} short`; setTimeout(renderShop, 1100); return;
+  }
+  silk -= item.cost; audio(); chime();
+  if (kind === 'tool') { state.tools[id] = tier(id) + 1; if (id === 'capacity') state.equipped = state.tools[id]; save(); renderShop(); toast(`${item.name} acquired. ${item.desc}`); return; }
+  state.decor[id] = true; save(); closeShop();
+  celebrate(item.at[0], item.at[1], item.name + '!');
+}
+document.getElementById('silk').addEventListener('click', openShop);
+document.getElementById('closeShop').addEventListener('click', closeShop);
+shopEl.addEventListener('click', e => {
+  const u = e.target.closest('[data-use]');
+  if (u) { state.equipped = +u.dataset.use; save(); renderShop(); return; }
+  if (e.target === shopEl) return closeShop();
+  const b = e.target.closest('[data-buy]'); if (b) buy(b.dataset.buy, b);
+});
+
+// ---------- settings panel ----------
+const settingsEl = document.getElementById('settings');
+const SOUNDS = [['sfx', 'Sound effects', 'Snaps, sweeps and chimes.'], ['rain', 'Rain at the window', 'Soft rain, with drops on the glass.'],
+  ['clock', 'Ticking clock', 'A slow tick-tock somewhere in the study.'], ['candle', 'Crackling candles', 'The odd pop from the wick.']];
+function renderSettings() {
+  document.getElementById('soundList').innerHTML = SOUNDS.map(([k, name, desc]) =>
+    `<div class="item"><div class="info"><div class="name">${name}</div><div class="desc">${desc}</div></div>` +
+    `<button class="buy ${settings[k] ? 'on' : 'use'}" data-toggle="${k}" aria-pressed="${settings[k]}">${settings[k] ? 'On' : 'Off'}</button></div>`).join('');
+}
+function openSettings() { if (ptr.down) return; renderSettings(); settingsEl.classList.add('open'); settingsEl.setAttribute('aria-hidden', 'false'); }
+function closeSettings() { settingsEl.classList.remove('open'); settingsEl.setAttribute('aria-hidden', 'true'); }
+document.getElementById('gear').addEventListener('click', openSettings);
+document.getElementById('closeSettings').addEventListener('click', closeSettings);
+settingsEl.addEventListener('click', e => {
+  if (e.target === settingsEl) return closeSettings();
+  const b = e.target.closest('[data-toggle]');
+  if (b) { const k = b.dataset.toggle; settings[k] = !settings[k]; saveSettings(); audio(); ambApply(); renderSettings(); }
+});
+function resetProgress() {
+  localStorage.removeItem(KEY); webs = []; silk = 0; snagged = [];
+  state = newState();
+  for (let i = 0; i < 5; i++) spawnWeb(); save(); toast('A fresh term begins: five webs to clear.');
+}
+document.getElementById('startOver').addEventListener('click', () => {
+  if (!confirm('Start over? Your silk, tools and decorations on this phone will be gone for good.')) return;
+  closeSettings(); resetProgress();
+});
+
+// ---------- first-time hints (per phone) ----------
+const HINTS_KEY = 'dusty-hints-v1';
+const hints = (() => { try { return JSON.parse(localStorage.getItem(HINTS_KEY)) || {}; } catch (e) { return {}; } })();
+function seenHint(k) { if (hints[k]) return; hints[k] = true; try { localStorage.setItem(HINTS_KEY, JSON.stringify(hints)); } catch (e) {} }
+function cheapestPrice() {
+  const prices = DECOR.filter(d => !hasDecor(d.id)).map(d => d.cost);
+  for (const id in TOOLS) { const n = TOOLS[id].tiers[tier(id) + 1]; if (n) prices.push(n.cost); }
+  return prices.length ? Math.min(...prices) : Infinity;
+}
+function checkShopHint() {
+  if (hints.shop || silk < cheapestPrice()) return;
+  seenHint('shop'); document.querySelector('#silk .cta').classList.add('nudge');
+  toast("You've gathered enough silk for something nice. Tap Shop to have a look.");
+}
+// The ghost hand: shows the press-and-sweep gesture over a web until the first thread is caught.
+let ghostWeb = null;
+function drawGhostHand() {
+  if (hints.swipe || ptr.down || !webs.length || settingsEl.classList.contains('open') || shopEl.classList.contains('open')) return;
+  if (!ghostWeb || !webs.includes(ghostWeb)) {
+    ghostWeb = webs.reduce((best, w) => { const h = w.P[0], d = Math.hypot(h.x - 200, h.y - 300);
+      return !best || d < best.d ? { w, d } : best; }, null).w;
+  }
+  const live = ghostWeb.P.filter(q => !q.dead && !q.fall);
+  if (!live.length) { ghostWeb = null; return; }
+  const cx = live.reduce((a, q) => a + q.x, 0) / live.length, cy = live.reduce((a, q) => a + q.y, 0) / live.length;
+  const ph = (T % 150) / 150, mv = Math.min(1, Math.max(0, (ph - .15) / .55)), ease = mv * mv * (3 - 2 * mv);
+  const x = cx - 32 + 64 * ease, y = cy - 24 + 48 * ease, a = ph < .08 ? ph / .08 : ph > .85 ? (1 - ph) / .15 : 1;
+  ctx.save(); ctx.globalAlpha = a * .85;
+  if (ph > .08 && ph < .3) {                         // press ripple
+    const r = (ph - .08) / .22;
+    ctx.strokeStyle = `rgba(239,229,204,${1 - r})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx - 32, cy - 24, 6 + r * 14, 0, PI * 2); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(239,229,204,.35)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  if (ease > 0) { ctx.beginPath(); ctx.moveTo(cx - 32, cy - 24); ctx.lineTo(x, y); ctx.stroke(); }
+  ctx.translate(x, y); ctx.rotate(-.5);                // a simple pointing finger
+  ctx.fillStyle = '#efe5cc'; ctx.beginPath(); ctx.roundRect(-5, 0, 10, 26, 5); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(-9, 14, 22, 26, 8); ctx.fill();
+  ctx.strokeStyle = 'rgba(90,62,43,.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 4, 3, PI, 0); ctx.stroke();
+  ctx.restore();
+  ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.font = 'italic 600 16px "EB Garamond", Georgia, serif';
+  ctx.lineWidth = 4; ctx.strokeStyle = '#1a1210'; ctx.strokeText('Press and sweep', cx, cy - 46); ctx.fillStyle = '#efe5cc'; ctx.fillText('Press and sweep', cx, cy - 46);
+  ctx.restore();
+}
+
+// ---------- save book: move progress between phones or web addresses ----------
+const SAVE_PREFIX = 'DUSTY1:';
+function exportCode() { save(); return SAVE_PREFIX + btoa(unescape(encodeURIComponent(JSON.stringify(state)))); }
+function parseCode(code) {
+  code = (code || '').trim().replace(/\s+/g, '');
+  if (!code.startsWith(SAVE_PREFIX)) return null;
+  try {
+    const o = JSON.parse(decodeURIComponent(escape(atob(code.slice(SAVE_PREFIX.length)))));
+    return o && o.v === 1 && Array.isArray(o.webs) && typeof o.lastTick === 'number' ? o : null;
+  } catch (e) { return null; }
+}
+const saveMsg = document.getElementById('saveMsg');
+document.getElementById('copySave').addEventListener('click', async () => {
+  const box = document.getElementById('saveCode');
+  box.value = exportCode(); box.hidden = false; box.focus(); box.select();
+  let ok = false;
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(box.value); ok = true; } } catch (e) {}
+  if (!ok) { try { ok = document.execCommand('copy'); } catch (e) {} }
+  saveMsg.textContent = ok ? 'Copied. Paste it somewhere safe.' : 'Select the code above and copy it.';
+});
+document.getElementById('showLoad').addEventListener('click', () => {
+  const lb = document.getElementById('loadBox'); lb.hidden = !lb.hidden; saveMsg.textContent = '';
+});
+document.getElementById('doLoad').addEventListener('click', () => {
+  const o = parseCode(document.getElementById('loadCode').value);
+  if (!o) { saveMsg.textContent = "That doesn't look like a save code. Check it was copied in full."; return; }
+  if (!confirm(`Replace this study with the saved one (${o.silk || 0} silk)? The current progress here will be lost.`)) return;
+  replacingSave = true; localStorage.setItem(KEY, JSON.stringify(o)); location.reload();
+});
+
+// ---------- toast ----------
+const toastEl = document.getElementById('toast'); let toastTimer;
+function toast(msg) {
+  toastEl.textContent = msg; toastEl.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 4200);
+}
