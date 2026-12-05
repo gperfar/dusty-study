@@ -12,7 +12,9 @@ When an item is done, tick its box and add a one-line note under it if anything 
 
 ## Where things stand (Dec 2026)
 
-- **One file:** `index.html` (HTML + CSS + JS, no build step). Served from the Mac with `python3 -m http.server 8000` and played on phones over Wi-Fi.
+- **Live at https://gperfar.github.io/dusty-study/** (GitHub Pages, from the public repo `gperfar/dusty-study`, branch `main`). Pushing to `main` updates it within a minute or two; installed copies pick up the update on their next launch.
+- **Files:** `index.html` holds the game (HTML + CSS + JS, no build step); `sw.js` gives offline play; `manifest.webmanifest` and `icons/` make it installable. For local testing, run `python3 -m http.server 8000` in the project folder.
+- **Save book** (bottom of the shop): copy a save code and load it on another phone or address.
 - **Room:** dark academia study with a bookcase, writing desk and chair, gothic window, banker's lamp and candles. Webs can grow in 22 spots, and a spot can hold a second web once every spot has one.
 - **Webs:** simulated threads that stretch and snap. One new web every 3 hours away, capped at 32 (so 4 days away fills the room). Saved on each phone (`localStorage`).
 - **Cleaning tool levels:** feather duster (holds 70) → ostrich plume (1,500) → lambswool (4,000) → Grand Duster (9,000) → brass hand vacuum (20,000) → Copper Steam Vacuum (45,000, holds 450). Vacuums pull loose threads toward the nozzle and swallow broken-off pieces, but anchored threads still need sweeping and the bag still fills, so a full room takes several trips.
@@ -20,7 +22,6 @@ When an item is done, tick its box and add a one-line note under it if anything 
 - **Testing buttons** at the bottom: +3 h, +1 day, +4 days, +1000 silk, reset.
 
 **Known gaps**
-- The game only works while the Mac is running the server and the phone is on home Wi-Fi.
 - A half-cleared web comes back whole after you close the game.
 - No haptics on iPhone (web pages can't vibrate there; see item 17).
 
@@ -108,15 +109,19 @@ Done Dec 2026: local repo on `main`, not pushed anywhere.
 
 ## Phase 4 — Ship it to the phones properly
 
-### [ ] 14. Install it like an app (PWA) — M
+### [x] 14. Install it like an app (PWA) — M
 **Why:** right now the game needs the Mac running and home Wi-Fi.
 > **Prompt:** Turn The Dusty Study into a proper installable web app: app manifest, home-screen icon in the dark academia style, a service worker so it works offline, and full-screen on iPhone. Then help me host it for free (for example GitHub Pages) so it works anywhere.
 
 Note: moving to a new web address starts with fresh save data, so do this before you've built up much progress, or ask for a save export/import step.
 
-### [ ] 15. Back up and move save data — S
+Done Dec 2026: manifest, icons, offline service worker, hosted on GitHub Pages. If you change the list of files the game needs, bump `VERSION` in `sw.js`.
+
+### [x] 15. Back up and move save data — S
 **Why:** protects progress when switching phones or hosting.
 > **Prompt:** Add an export/import option for save data (for example a code to copy or a file), so progress can be moved between phones or web addresses.
+
+Done Dec 2026: the Save book section in the shop.
 
 ### [ ] 16. Gentle reminders — M (needs 14 or 17)
 **Why:** "the spiders have been busy" pulls you back without nagging.
