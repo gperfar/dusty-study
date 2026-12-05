@@ -24,6 +24,8 @@
   <header><h2>Settings</h2><button class="close" id="closeSettings">Close</button></header>
   <h3>Sound</h3><div id="soundList"></div>
   <p class="note">Sound follows your phone's silent switch, and plays alongside your music.</p>
+  <h3>Outside the window</h3><div id="weatherRow"></div>
+  <p class="note">The weather, sunrise and sunset outside the window are Rosario's, from Open-Meteo, a free weather service. Choose "Use my location" to see your own weather instead: your location is rounded to about 10&nbsp;km and sent only to Open-Meteo.</p>
   <h3>Progress</h3>
   <div class="item"><div class="info"><div class="name">Start over</div><div class="desc">Clears silk, tools and decorations on this phone.</div></div>
     <button class="buy use" id="startOver">Start over</button></div>
@@ -46,6 +48,7 @@
   <button data-skip="10800000">+3 h</button>
   <button data-skip="86400000">+1 day</button>
   <button data-skip="345600000">+4 days</button>
+  <button id="skyBtn">sky</button>
   <button id="richer">+1000 silk</button>
   <button id="reset">reset</button>
 </div>
@@ -54,6 +57,7 @@
 <script src="js/state.js"></script>
 <script src="js/physics.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/sky.js"></script>
 <script src="js/room.js"></script>
 <script src="js/render.js"></script>
 <script src="js/ui.js"></script>

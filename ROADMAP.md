@@ -13,16 +13,17 @@ When an item is done, tick its box and add a one-line note under it if anything 
 ## Where things stand (Dec 2026)
 
 - **Live at https://gperfar.github.io/dusty-study/** (GitHub Pages, from the public repo `gperfar/dusty-study`, branch `main`). Pushing to `main` updates it within a minute or two; installed copies pick up the update on their next launch.
-- **Files** (no build step): `index.html` is the page; `css/style.css` the styling; `js/` holds the game as plain scripts that load in order and share one scope: `core.js` (config, canvas), `webs.js` (web shapes and spots), `state.js` (shop catalogue, saving, spawning), `physics.js` (threads, sweeping, input), `audio.js` (sound, ambience, haptics), `room.js` (drawing the study), `render.js` (webs, tools, effects), `ui.js` (shop, settings, hints, save book), `main.js` (loop and start-up). `sw.js` gives offline play: **add any new file to its list and bump `VERSION`**. `manifest.webmanifest` and `icons/` make it installable. For local testing, run `python3 -m http.server 8000` in the project folder.
+- **Files** (no build step): `index.html` is the page; `css/style.css` the styling; `js/` holds the game as plain scripts that load in order and share one scope: `core.js` (config, canvas), `webs.js` (web shapes and spots), `state.js` (shop catalogue, saving, spawning), `physics.js` (threads, sweeping, input), `audio.js` (sound, ambience, haptics), `sky.js` (time of day, weather, the view from the window), `room.js` (drawing the study), `render.js` (webs, tools, effects), `ui.js` (shop, settings, hints, save book), `main.js` (loop and start-up). `sw.js` gives offline play: **add any new file to its list and bump `VERSION`**. `manifest.webmanifest` and `icons/` make it installable. For local testing, run `python3 -m http.server 8000` in the project folder.
 - **Save book** (bottom of the shop): copy a save code and load it on another phone or address.
-- **Settings** (gear, top right): sound effects, rain, clock and candle ambience on/off, and start over. Settings and first-time hints are stored per phone, separate from the save.
+- **Settings** (gear, top right): sound effects, rain sounds, clock and candle ambience on/off, use my location for weather, and start over. Settings and first-time hints are stored per phone, separate from the save.
 - **Webs look alive:** dewdrops that twinkle, a sheen drifting across the threads, sparks on snaps, and webs that appear while you play are spun strand by strand.
+- **Sky and weather:** dawn, day, dusk and night follow the phone's clock and blend smoothly; daylight brightens the room and the beam through the window changes colour. Weather (clear, a few clouds, overcast, rain, thunderstorms with lightning, snow on the sill, fog) and sunrise/sunset are **Rosario's real ones by default** (`HOME` in `js/sky.js`), from Open-Meteo (free, no account), refreshed every 30 minutes. **Use my location** in Settings switches to the phone's own weather (location rounded to ~10 km, sent only to Open-Meteo). Before any weather has loaded, the study falls back to its own "storybook" weather.
 - **Web variety:** golden webs (1 in 20, triple silk, +100 bonus), old dusty webs (first pass knocks the dust off, more of them after 2+ days away), and a giant web after 5+ days away (+150). Half-cleared webs are remembered exactly.
 - **Room:** dark academia study with a bookcase, writing desk and chair, gothic window, banker's lamp and candles. Webs can grow in 22 spots, and a spot can hold a second web once every spot has one.
 - **Webs:** simulated threads that stretch and snap. One new web every 3 hours away, capped at 32 (so 4 days away fills the room). Saved on each phone (`localStorage`).
 - **Cleaning tool levels:** feather duster (holds 70) → ostrich plume (1,500) → lambswool (4,000) → Grand Duster (9,000) → brass hand vacuum (20,000) → Copper Steam Vacuum (45,000, holds 450). Vacuums pull loose threads toward the nozzle and swallow broken-off pieces, but anchored threads still need sweeping and the bag still fills, so a full room takes several trips.
 - **Shop:** the 6 tool levels above, 2 sweep-width upgrades (3,000 / 10,000), and 6 decorations (fern, tea, sconce, rubber plant, gramophone, owl) from 400 to 8,000. About 110,000 silk for everything: a long-term goal measured in weeks.
-- **Testing buttons** at the bottom: +3 h, +1 day, +4 days, +1000 silk, reset.
+- **Testing buttons** at the bottom: +3 h, +1 day, +4 days, sky (cycles through every time of day and weather), +1000 silk, reset.
 
 **Known gaps**
 - No haptics on iPhone (web pages can't vibrate there; see item 17).
@@ -101,9 +102,11 @@ Done Dec 2026: audio uses the 'ambient' session on iPhone, so it follows the sil
 
 ## Phase 3 — More places to tidy
 
-### [ ] 12. Day and night — M
+### [x] 12. Day and night — M
 **Why:** the room changes with the real clock, so every visit looks a little different.
 > **Prompt:** Make the study follow the real time of day: soft morning sun through the window, warm afternoon light, candlelit dusk, and the current moonlit night. Blend smoothly between them, and keep the webs readable in every lighting.
+
+Done Dec 2026, extended with real weather: Rosario's by default, the phone's location if chosen (Open-Meteo), storybook weather as an offline fallback.
 
 ### [ ] 13. A second room — L
 **Why:** a big goal to save silk for.

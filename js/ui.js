@@ -58,19 +58,41 @@ shopEl.addEventListener('click', e => {
 
 // ---------- settings panel ----------
 const settingsEl = document.getElementById('settings');
-const SOUNDS = [['sfx', 'Sound effects', 'Snaps, sweeps and chimes.'], ['rain', 'Rain at the window', 'Soft rain, with drops on the glass.'],
+const SOUNDS = [['sfx', 'Sound effects', 'Snaps, sweeps and chimes.'], ['rain', 'Rain sounds', 'A soft patter, and distant thunder, whenever it rains outside.'],
   ['clock', 'Ticking clock', 'A slow tick-tock somewhere in the study.'], ['candle', 'Crackling candles', 'The odd pop from the wick.']];
 function renderSettings() {
   document.getElementById('soundList').innerHTML = SOUNDS.map(([k, name, desc]) =>
     `<div class="item"><div class="info"><div class="name">${name}</div><div class="desc">${desc}</div></div>` +
     `<button class="buy ${settings[k] ? 'on' : 'use'}" data-toggle="${k}" aria-pressed="${settings[k]}">${settings[k] ? 'On' : 'Off'}</button></div>`).join('');
 }
-function openSettings() { if (ptr.down) return; renderSettings(); settingsEl.classList.add('open'); settingsEl.setAttribute('aria-hidden', 'false'); }
+let weatherAsking = false;
+function renderWeatherRow() {
+  const on = settings.weather;
+  const age = wx.at ? Math.round((Date.now() - wx.at) / 60e3) : null;
+  const now = wx.code != null ? `${WEATHER_LABEL[codeToWeather(wx.code)]}${age > 90 ? ` (as of ${Math.round(age / 60)} h ago)` : ''}` : null;
+  const desc = weatherAsking ? 'Finding your location…'
+    : on ? (now && wx.src === 'here' ? `Now: ${now} where you are.` : 'Checking the weather where you are…')
+    : (wx.denied ? "Location wasn't allowed, so the weather comes from " : 'Off: the weather comes from ') + HOME.name +
+      (now && wx.src === 'home' ? ` (now: ${now}).` : '.');
+  document.getElementById('weatherRow').innerHTML =
+    `<div class="item"><div class="info"><div class="name">Use my location</div><div class="desc">${desc}</div></div>` +
+    `<button class="buy ${on ? 'on' : 'use'}" id="weatherBtn" aria-pressed="${on}" ${weatherAsking ? 'disabled' : ''}>${on ? 'On' : 'Off'}</button></div>`;
+}
+async function toggleWeather() {
+  if (settings.weather) { settings.weather = false; saveSettings(); renderWeatherRow(); await refreshWeather(true); renderWeatherRow(); updateSky(); return; }
+  weatherAsking = true; renderWeatherRow();
+  const ok = await askLocation();
+  weatherAsking = false;
+  if (ok) { settings.weather = true; saveSettings(); renderWeatherRow(); await refreshWeather(true); }
+  renderWeatherRow(); updateSky();
+}
+function openSettings() { if (ptr.down) return; renderSettings(); renderWeatherRow(); settingsEl.classList.add('open'); settingsEl.setAttribute('aria-hidden', 'false'); }
 function closeSettings() { settingsEl.classList.remove('open'); settingsEl.setAttribute('aria-hidden', 'true'); }
 document.getElementById('gear').addEventListener('click', openSettings);
 document.getElementById('closeSettings').addEventListener('click', closeSettings);
 settingsEl.addEventListener('click', e => {
   if (e.target === settingsEl) return closeSettings();
+  if (e.target.closest('#weatherBtn')) return toggleWeather();
   const b = e.target.closest('[data-toggle]');
   if (b) { const k = b.dataset.toggle; settings[k] = !settings[k]; saveSettings(); audio(); ambApply(); renderSettings(); }
 });
@@ -164,3 +186,12 @@ function toast(msg) {
   toastEl.textContent = msg; toastEl.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 4200);
 }
+
+// Testing: cycle through every sky (time of day and weather), then back to automatic.
+const SKY_TESTS = [['night', 'clear'], ['dawn', 'clear'], ['day', 'clear'], ['day', 'partly'], ['day', 'cloudy'], ['day', 'rain'],
+  ['day', 'snow'], ['day', 'fog'], ['dusk', 'clear'], ['dusk', 'cloudy'], ['night', 'rain'], ['night', 'storm'], ['night', 'snow'], null];
+let skyTest = -1;
+document.getElementById('skyBtn').addEventListener('click', () => {
+  skyTest = (skyTest + 1) % SKY_TESTS.length; SKY.override = SKY_TESTS[skyTest]; updateSky();
+  toast(SKY.override ? `Testing the sky: ${SKY.phase}, ${WEATHER_LABEL[SKY.weather]}` : 'Sky back to automatic');
+});

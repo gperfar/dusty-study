@@ -28,7 +28,7 @@ function flushHaptic() {
 
 // ---------- settings (kept per phone, separate from the save) ----------
 const SETTINGS_KEY = 'dusty-settings-v1';
-const settings = Object.assign({ sfx: true, rain: true, clock: true, candle: true },
+const settings = Object.assign({ sfx: true, rain: true, clock: true, candle: true, weather: false },
   (() => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch (e) { return {}; } })());
 function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {} }
 
@@ -92,6 +92,13 @@ function glint() {                         // a bright sparkle for golden and gi
     o.connect(g).connect(AC.destination); o.start(t); o.stop(t + .75);
   });
 }
+function thunder() {                        // a distant, low rumble (with the rain sounds)
+  if (!AC || !settings.rain || AC.state !== 'running') return;
+  const t = AC.currentTime, src = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  src.buffer = NOISE; f.type = 'lowpass'; f.frequency.value = 160;
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.22, t + .25); g.gain.exponentialRampToValueAtTime(.0001, t + 1.9);
+  src.connect(f).connect(g).connect(AC.destination); src.start(t, Math.random() * .2, 2);
+}
 function poof() {                          // a soft dusty puff
   if (!AC || !settings.sfx) return;
   burst(700, .7, .1, .3, 'lowpass'); burst(1400, 1, .03, .2, 'bandpass', .03);
@@ -122,20 +129,21 @@ function humStop() {
 let rainNode = null, tickTock = false;
 function ambApply() {
   if (!AC) return;
-  if (settings.rain && !rainNode) {
+  const wet = settings.rain && typeof SKY !== 'undefined' && WEATHERS[SKY.weather].rain > 0;
+  if (wet && !rainNode) {
     const src = AC.createBufferSource(), hp = AC.createBiquadFilter(), lp = AC.createBiquadFilter(), g = AC.createGain();
     src.buffer = NOISE; src.loop = true; hp.type = 'highpass'; hp.frequency.value = 450; lp.type = 'lowpass'; lp.frequency.value = 3800;
     g.gain.value = 0; g.gain.setTargetAtTime(.022, AC.currentTime, 1.2);
     src.connect(hp).connect(lp).connect(g).connect(AC.destination); src.start();
     rainNode = { src, g };
-  } else if (!settings.rain && rainNode) {
+  } else if (!wet && rainNode) {
     const { src, g } = rainNode; rainNode = null;
     g.gain.setTargetAtTime(0, AC.currentTime, .3); src.stop(AC.currentTime + 1.5);
   }
 }
 setInterval(() => {                                     // drips on the glass and candle crackles
   if (!AC || AC.state !== 'running' || document.hidden) return;
-  if (settings.rain && Math.random() < .3) burst(3200 + Math.random() * 2500, 14, .012 + Math.random() * .012, .025);
+  if (rainNode && Math.random() < .3) burst(3200 + Math.random() * 2500, 14, .012 + Math.random() * .012, .025);
   if (settings.candle && Math.random() < .06) {
     const n = 1 + Math.floor(Math.random() * 3);
     for (let i = 0; i < n; i++) burst(1800 + Math.random() * 3000, 2, .018 + Math.random() * .02, .012, 'highpass', i * (.02 + Math.random() * .05));

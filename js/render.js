@@ -165,6 +165,7 @@ function draw() {
   ctx.setTransform(DPR * S, 0, 0, DPR * S, DPR * OX, DPR * OY);
   ctx.save(); ctx.beginPath(); ctx.roundRect(0, 0, VW, VH, 6); ctx.clip();
   const dirt = Math.min(1, webs.length / MAX_WEBS);
+  skyStep();
   drawRoom();
   drawDecor();
   drawLight(dirt);

@@ -81,28 +81,18 @@ function drawRoom() {
   const arch = (x0, x1, yb, ys, ya) => { const m = (x0 + x1) / 2; ctx.beginPath(); ctx.moveTo(x0, yb); ctx.lineTo(x0, ys); ctx.quadraticCurveTo(x0, ys - (ys - ya) * .75, m, ya); ctx.quadraticCurveTo(x1, ys - (ys - ya) * .75, x1, ys); ctx.lineTo(x1, yb); ctx.closePath(); };
   arch(144, 256, 266, 126, 78); ctx.fillStyle = '#3a281d'; ctx.fill();
   arch(154, 246, 256, 128, 90);
-  const sky = ctx.createLinearGradient(0, 90, 0, 256); sky.addColorStop(0, '#121b31'); sky.addColorStop(1, '#2c3d5e');
-  ctx.fillStyle = sky; ctx.fill();
   ctx.save(); ctx.clip();
-  ctx.fillStyle = 'rgba(241,230,200,.12)'; ctx.beginPath(); ctx.arc(224, 122, 22, 0, PI * 2); ctx.fill();
-  ctx.fillStyle = '#f1e6c8'; ctx.beginPath(); ctx.arc(224, 122, 10, 0, PI * 2); ctx.fill();
-  ctx.fillStyle = '#e9e1cc';
-  for (const [x, y] of [[170, 118], [184, 150], [232, 170], [166, 200], [214, 214], [190, 104]]) { ctx.beginPath(); ctx.arc(x, y, .9, 0, PI * 2); ctx.fill(); }
-  poly([154, 256, 154, 236, 178, 224, 204, 232, 226, 218, 246, 228, 246, 256], '#141a22');  // distant rooftops
-  if (settings.rain) {                                                                     // rain on the glass
-    ctx.strokeStyle = 'rgba(190,205,235,.28)'; ctx.lineWidth = .7;
-    for (let i = 0; i < 16; i++) {
-      const x = 154 + ((i * 37 + T * .4) % 92), y = 90 + ((i * 53 + T * 3.2) % 170);
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 1.2, y + 7); ctx.stroke();
-    }
-    ctx.fillStyle = 'rgba(200,215,240,.35)';
-    for (let i = 0; i < 9; i++) { const x = 158 + (i * 47) % 84, y = 110 + ((i * 71 + T * .05 * (1 + i % 3)) % 140); ctx.beginPath(); ctx.arc(x, y, .9 + (i % 3) * .3, 0, PI * 2); ctx.fill(); }
-  }
+  drawWindowSky();                                                                          // time of day and weather (sky.js)
   ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = .8;                                // leaded diamonds
   for (let k = -140; k < 140; k += 16) { ctx.beginPath(); ctx.moveTo(154 + k, 90); ctx.lineTo(154 + k + 170, 260); ctx.moveTo(246 - k, 90); ctx.lineTo(246 - k - 170, 260); ctx.stroke(); }
   ctx.restore();
   ctx.fillStyle = '#3a281d'; ctx.fillRect(198, 92, 4, 164); ctx.fillRect(154, 186, 92, 4);
   rrect(136, 260, 128, 9, 2, '#4a3426');
+  if (SKY.cur.snow > .02) {                                                                  // snow piling on the sill
+    ctx.fillStyle = rgb([244, 246, 252], .95 * SKY.cur.snow);
+    ctx.beginPath(); ctx.roundRect(137, 256.5, 126, 5, 2.5); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(170, 257, 12, 2.6, 0, PI, 0); ctx.ellipse(228, 257, 15, 3, 0, PI, 0); ctx.fill();
+  }
   // velvet drapes + brass rod
   for (const s of [-1, 1]) {
     const x = s < 0 ? 128 : 272, inner = s < 0 ? 152 : 248;
@@ -297,14 +287,22 @@ function drawDecor() {
 function drawLight(dirt) {
   const fl = flick();
   ctx.save();
-  // moonbeam
+  const C = SKY.cur;
+  // light through the window: moonbeam at night, sunbeam by day, dimmer when it's grey outside
   const g = ctx.createLinearGradient(0, 256, 0, 690);
-  g.addColorStop(0, 'rgba(170,190,235,.16)'); g.addColorStop(1, 'rgba(170,190,235,0)');
+  g.addColorStop(0, rgb(C.beam, C.beamA)); g.addColorStop(1, rgb(C.beam, 0));
   poly([154, 256, 246, 256, 316, 690, 116, 690], g);
   ctx.globalCompositeOperation = 'lighter';
+  if (C.roomA > .005) {                                // daylight filling the room
+    ctx.fillStyle = rgb(C.room, C.roomA); ctx.fillRect(0, 0, VW, VH);
+    const sp = ctx.createRadialGradient(200, 330, 10, 200, 360, 240);         // centred below the window, so the glass isn't washed out
+    sp.addColorStop(0, rgb(C.beam, C.beamA * .55)); sp.addColorStop(1, rgb(C.beam, 0));
+    ctx.fillStyle = sp; ctx.fillRect(0, 0, VW, VH);
+  }
+  if (SKY.flash > 0) { ctx.fillStyle = rgb([200, 212, 255], .22 * SKY.flash); ctx.fillRect(0, 0, VW, VH); }
   // lamp + candle glow
   let r = ctx.createRadialGradient(200, 132, 4, 200, 150, 200);
-  r.addColorStop(0, `rgba(255,190,110,${.24 * fl})`); r.addColorStop(1, 'rgba(255,190,110,0)');
+  r.addColorStop(0, `rgba(255,190,110,${.24 * fl * (1 - .75 * C.day)})`); r.addColorStop(1, 'rgba(255,190,110,0)');   // the hanging lamp matters less by day
   ctx.fillStyle = r; ctx.fillRect(0, 0, VW, VH);
   r = ctx.createRadialGradient(262, 400, 2, 262, 400, 85);
   r.addColorStop(0, `rgba(255,170,90,${.32 * fl})`); r.addColorStop(1, 'rgba(255,170,90,0)');
@@ -331,12 +329,12 @@ function drawLight(dirt) {
   const visible = Math.round(6 + dirt * 34);
   for (let i = 0; i < visible; i++) {
     const m = motes[i], tw = .3 + .3 * Math.sin(T * .03 + m.p);
-    ctx.fillStyle = `rgba(225,232,255,${tw})`; ctx.beginPath(); ctx.arc(m.x, m.y, .9, 0, PI * 2); ctx.fill();
+    ctx.fillStyle = rgb(mix(C.beam, [255, 255, 255], .4), tw * (.5 + C.beamA * 2)); ctx.beginPath(); ctx.arc(m.x, m.y, .9, 0, PI * 2); ctx.fill();
   }
   // dusty haze + vignette
   if (dirt > 0) { ctx.fillStyle = `rgba(140,130,120,${dirt * .07})`; ctx.fillRect(0, 0, VW, VH); }
   const v = ctx.createRadialGradient(200, 330, 170, 200, 360, 470);
-  v.addColorStop(0, 'rgba(8,5,4,0)'); v.addColorStop(1, 'rgba(8,5,4,.6)');
+  v.addColorStop(0, 'rgba(8,5,4,0)'); v.addColorStop(1, `rgba(8,5,4,${C.vig})`);
   ctx.fillStyle = v; ctx.fillRect(0, 0, VW, VH);
   ctx.restore();
 }
