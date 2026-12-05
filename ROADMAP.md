@@ -13,19 +13,18 @@ When an item is done, tick its box and add a one-line note under it if anything 
 ## Where things stand (Dec 2026)
 
 - **One file:** `index.html` (HTML + CSS + JS, no build step). Served from the Mac with `python3 -m http.server 8000` and played on phones over Wi-Fi.
-- **Room:** dark academia study with a bookcase, writing desk and chair, gothic window, banker's lamp and candles. Webs can grow in 13 spots.
-- **Webs:** simulated threads that stretch and snap. One new web every 3 hours away, capped at 13. Saved on each phone (`localStorage`).
-- **Duster:** holds 70 bits of web (more with upgrades), then has to be shaken out by lifting your finger.
-- **Shop:** 3 duster upgrades, 2 sweep-width upgrades, 6 decorations (fern, tea, sconce, rubber plant, gramophone, owl). About 14,000 silk for everything.
+- **Room:** dark academia study with a bookcase, writing desk and chair, gothic window, banker's lamp and candles. Webs can grow in 22 spots, and a spot can hold a second web once every spot has one.
+- **Webs:** simulated threads that stretch and snap. One new web every 3 hours away, capped at 32 (so 4 days away fills the room). Saved on each phone (`localStorage`).
+- **Cleaning tool levels:** feather duster (holds 70) → ostrich plume (1,500) → lambswool (4,000) → Grand Duster (9,000) → brass hand vacuum (20,000) → Copper Steam Vacuum (45,000, holds 450). Vacuums pull loose threads toward the nozzle and swallow broken-off pieces, but anchored threads still need sweeping and the bag still fills, so a full room takes several trips.
+- **Shop:** the 6 tool levels above, 2 sweep-width upgrades (3,000 / 10,000), and 6 decorations (fern, tea, sconce, rubber plant, gramophone, owl) from 400 to 8,000. About 110,000 silk for everything: a long-term goal measured in weeks.
 - **Testing buttons** at the bottom: +3 h, +1 day, +4 days, +1000 silk, reset.
 
 **Known gaps**
 - The game only works while the Mac is running the server and the phone is on home Wi-Fi.
 - A half-cleared web comes back whole after you close the game.
 - No haptics on iPhone (web pages can't vibrate there; see item 17).
-- The project isn't in git yet, so there's no undo history.
 
-**Tuning numbers** live near the top of the `<script>` in `index.html`: `SPAWN_MS` (time per new web), `CLEAR_BONUS`, plus the `TOOLS` and `DECOR` tables (prices and capacities).
+**Tuning numbers** live in the `<script>` in `index.html`: `SPAWN_MS` (time per new web), `CLEAR_BONUS`, `MAX_WEBS` / `MAX_PER_SPOT`, plus the `TOOLS` table (prices, capacities, vacuum suction) and `DECOR` table.
 
 **House rules**
 - No cats. Spiders stay off-screen unless she says otherwise.
@@ -35,9 +34,11 @@ When an item is done, tick its box and add a one-line note under it if anything 
 
 ## Phase 0 — Safety net
 
-### [ ] 0. Put the project in git — S
+### [x] 0. Put the project in git — S
 **Why:** every later change becomes easy to review and undo.
 > **Prompt:** Initialize a git repository for this project, add a sensible `.gitignore`, and make a first commit of the current game and roadmap. Don't push anywhere yet.
+
+Done Dec 2026: local repo on `main`, not pushed anywhere.
 
 ---
 
@@ -45,7 +46,7 @@ When an item is done, tick its box and add a one-line note under it if anything 
 
 ### [ ] 1. Tuning pass — S
 **Why:** the numbers are guesses. After a few days of real play you'll know whether webs come too fast, the duster fills too soon, or prices feel off.
-> **Prompt:** We've played The Dusty Study for a few days. Here's how it felt: _[webs too fast/slow, duster fills too fast/slow, threads too easy/hard to snap, shop too cheap/expensive]_. Tune `SPAWN_MS`, duster capacity, thread snap strength and shop prices to match, and move all tuning numbers into one clearly labelled config block at the top of the script.
+> **Prompt:** We've played The Dusty Study for a few days. Here's how it felt: _[webs too fast/slow, duster fills too fast/slow, threads too easy/hard to snap, shop too cheap/expensive]_. Tune `SPAWN_MS`, `MAX_WEBS`, tool capacities and vacuum suction, thread snap strength and shop prices to match, and move all tuning numbers into one clearly labelled config block at the top of the script.
 
 ### [ ] 2. Hide the testing buttons — S
 **Why:** the +3 h / +1000 silk buttons make it too easy to cheat.

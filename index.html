@@ -19,7 +19,7 @@
   .pill{background:#efe3c8;color:#2a1c14;border:1px solid #b8914f;border-radius:4px;padding:4px 12px 5px;
     font-weight:600;font-size:18px;font-variant-numeric:oldstyle-nums;box-shadow:0 2px 10px rgba(0,0,0,.45),inset 0 0 0 2px #efe3c8,inset 0 0 0 3px rgba(184,145,79,.45)}
   #title{color:#d6b06a;font-style:italic;font-size:17px;letter-spacing:.04em;opacity:.85}
-  #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translate(-50%,-8px);
+  #toast{position:fixed;z-index:20;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translate(-50%,-8px);
     max-width:min(86vw,340px);text-align:center;background:#efe3c8;color:#2a1c14;border-radius:3px;
     padding:12px 18px;font-size:18px;font-style:italic;line-height:1.3;
     box-shadow:0 8px 26px rgba(0,0,0,.55),inset 0 0 0 1px #b8914f,inset 0 0 0 4px #efe3c8,inset 0 0 0 5px rgba(184,145,79,.5);
@@ -54,6 +54,7 @@
   .desc{font-size:15px;font-style:italic;color:#5a3e2b;line-height:1.25;margin-top:2px}
   .buy{font:inherit;font-size:16px;font-weight:600;white-space:nowrap;border:1px solid #8a6a36;background:#2a1c14;color:#efe3c8;
     border-radius:3px;padding:7px 11px;cursor:pointer;min-width:92px}
+  .buy.use{background:transparent;color:#2a1c14}
   .buy.poor{background:transparent;color:#8a6a36}
   .buy.owned{background:transparent;border-color:transparent;color:#5f7550;font-style:italic;cursor:default}
   .buy.shake{animation:shake .35s}
@@ -67,7 +68,8 @@
 <div id="shop" aria-hidden="true"><div class="ledger" role="dialog" aria-label="The Curiosity Shop">
   <header><h2>The Curiosity Shop</h2><button class="close" id="closeShop">Close</button></header>
   <p class="purse">You have <b id="purse">0</b> silk to spend.</p>
-  <h3>Tools</h3><div id="toolList"></div>
+  <h3>Your cleaning tools</h3><div id="ownedTools"></div>
+  <h3>Upgrades</h3><div id="toolList"></div>
   <h3>For the study</h3><div id="decorList"></div>
 </div></div>
 <div id="dev" title="Testing: pretend time passed">
@@ -233,32 +235,48 @@ const SPOTS = [
   strands(70, 150, 40, 40, 140),            // ceiling, left
   strands(250, 340, 40, 40, 140),           // ceiling, right
   orb(280, 40, 356, 176),                   // between drapes, ceiling and painting
+  corner(116, 345, PI, PI / 2, 30),         // bookcase shelf, above the bust
+  corner(126, 120, 0, -PI / 2, 32),         // where the bookcase top meets the wall
+  strands(50, 116, 132, 18, 55),            // dusty strands off the bookcase cornice
+  corner(212, 437, 0, PI / 2, 40),          // under the desk, left side
+  corner(165, 480, 0, PI / 2, 30),          // under the chair seat
+  corner(154, 256, -PI / 2, 0, 28),         // window, bottom-left pane
+  corner(344, 180, -PI / 2, 0, 24),         // above the painting's corner
+  strands(160, 240, 75, 18, 55),            // hanging from the curtain rod
+  corner(122, 518, 0, -PI / 2, 30),         // floor by the bookcase
 ];
 
 // ---------- shop ----------
 const TOOLS = {
-  capacity: { label: 'Duster', tiers: [
+  capacity: { label: 'Cleaning tool', tiers: [
     { name: 'Feather duster', val: 70 },
-    { name: 'Ostrich-plume duster', desc: 'Holds 110 bits of web.', val: 110, cost: 400 },
-    { name: 'Lambswool duster', desc: 'Holds 160 bits of web.', val: 160, cost: 1200 },
-    { name: 'The Grand Duster', desc: 'Holds 240. Gilded handle.', val: 240, cost: 3000 }] },
+    { name: 'Ostrich-plume duster', desc: 'Holds 110 bits of web.', val: 110, cost: 1500 },
+    { name: 'Lambswool duster', desc: 'Holds 160 bits of web.', val: 160, cost: 4000 },
+    { name: 'The Grand Duster', desc: 'Holds 230. Gilded handle.', val: 230, cost: 9000 },
+    { name: 'Brass hand vacuum', desc: 'Holds 320. Gently draws in loose threads nearby.', val: 320, cost: 20000,
+      vac: { pull: 46, force: 1.0, rate: 2 } },
+    { name: 'The Copper Steam Vacuum', desc: 'Holds 450. Strong, steady suction. Deeply satisfying.', val: 450, cost: 45000,
+      vac: { pull: 64, force: 1.6, rate: 3 } }] },
   reach: { label: 'Sweep', tiers: [
     { name: 'Narrow sweep', val: 16 },
-    { name: 'Broad sweep', desc: 'Fuller plumes catch more threads.', val: 20, cost: 500 },
-    { name: 'Sweeping arc', desc: 'The widest reach of all.', val: 24, cost: 1500 }] },
+    { name: 'Broad sweep', desc: 'Fuller plumes catch more threads.', val: 20, cost: 3000 },
+    { name: 'Sweeping arc', desc: 'The widest reach of all.', val: 24, cost: 10000 }] },
 };
 const DECOR = [
-  { id: 'fern', name: 'Potted fern', desc: 'Lives atop the bookcase. Very forgiving.', cost: 200, at: [102, 92] },
-  { id: 'tea', name: 'Cup of tea', desc: 'Always warm, somehow.', cost: 300, at: [225, 378] },
-  { id: 'sconce', name: 'Brass wall sconce', desc: 'More candlelight above the desk.', cost: 700, at: [230, 272] },
-  { id: 'rubber', name: 'Rubber plant', desc: 'Tall, glossy, and impossible to kill.', cost: 1200, at: [140, 436] },
-  { id: 'gramophone', name: 'Gramophone', desc: 'Spins a record while you tidy.', cost: 2000, at: [62, 590] },
-  { id: 'owl', name: 'Owl', desc: 'Keeps watch from the bookcase. Blinks.', cost: 3000, at: [62, 86] },
+  { id: 'fern', name: 'Potted fern', desc: 'Lives atop the bookcase. Very forgiving.', cost: 400, at: [102, 92] },
+  { id: 'tea', name: 'Cup of tea', desc: 'Always warm, somehow.', cost: 600, at: [225, 378] },
+  { id: 'sconce', name: 'Brass wall sconce', desc: 'More candlelight above the desk.', cost: 1500, at: [230, 272] },
+  { id: 'rubber', name: 'Rubber plant', desc: 'Tall, glossy, and impossible to kill.', cost: 2500, at: [140, 436] },
+  { id: 'gramophone', name: 'Gramophone', desc: 'Spins a record while you tidy.', cost: 5000, at: [62, 590] },
+  { id: 'owl', name: 'Owl', desc: 'Keeps watch from the bookcase. Blinks.', cost: 8000, at: [62, 86] },
 ];
 function newState() { return { v: 1, lastTick: Date.now(), carry: 0, silk: 0, webs: [], tools: { capacity: 0, reach: 0 }, decor: {} }; }
 function tier(id) { return (state && state.tools && state.tools[id]) || 0; }
-function cap() { return TOOLS.capacity.tiers[tier('capacity')].val; }
+// The tool in hand: any level bought so far. Defaults to the best one owned.
+function inHand() { const e = state && state.equipped; return e == null ? tier('capacity') : Math.min(e, tier('capacity')); }
+function cap() { return TOOLS.capacity.tiers[inHand()].val; }
 function reach() { return TOOLS.reach.tiers[tier('reach')].val; }
+function vacuum() { return TOOLS.capacity.tiers[inHand()].vac || null; }
 function hasDecor(id) { return !!(state && state.decor && state.decor[id]); }
 
 // ---------- state ----------
@@ -277,11 +295,14 @@ function save() {
   state.webs = webs.filter(w => w.alive / w.total >= 0.4).map(w => ({ spot: w.spot, seed: w.seed }));
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
 }
+// Empty spots fill first; once every spot has a web, a second web can grow over the first.
+const MAX_WEBS = 32, MAX_PER_SPOT = 2;
 function spawnWeb() {
-  const used = new Set(webs.map(w => w.spot));
-  const free = SPOTS.map((_, i) => i).filter(i => !used.has(i));
-  if (!free.length) return false;
-  webs.push(new Web(free[Math.floor(Math.random() * free.length)], Math.floor(Math.random() * 2 ** 31)));
+  if (webs.length >= MAX_WEBS) return false;
+  const count = SPOTS.map(() => 0); for (const w of webs) count[w.spot]++;
+  const least = Math.min(...count); if (least >= MAX_PER_SPOT) return false;
+  const pick = SPOTS.map((_, i) => i).filter(i => count[i] === least);
+  webs.push(new Web(pick[Math.floor(Math.random() * pick.length)], Math.floor(Math.random() * 2 ** 31)));
   return true;
 }
 function fmtDur(ms) {
@@ -299,7 +320,7 @@ function tick(show) {
   save();
   if (show && el > 20 * 60e3) {
     let msg;
-    if (webs.length >= SPOTS.length - 1) msg = `Away ${fmtDur(el)}… the spiders have claimed the study. Fetch the duster.`;
+    if (webs.length >= MAX_WEBS - 2) msg = `Away ${fmtDur(el)}… the spiders have claimed the study. Fetch the duster.`;
     else if (spawned) msg = `Away ${fmtDur(el)}. ${spawned} new web${spawned > 1 ? 's have' : ' has'} been spun.`;
     else if (!webs.length) msg = `Away ${fmtDur(el)}. The study remains immaculate.`;
     else msg = `Away ${fmtDur(el)}. Nothing new in the corners.`;
@@ -336,6 +357,7 @@ let snagged = [], T = 0;
 
 function step() {
   T++;
+  suck();
   for (const w of webs) {
     if (w.alpha < 1) w.alpha = Math.min(1, w.alpha + 0.015);
     for (const q of w.P) {
@@ -416,14 +438,39 @@ function sweep(x0, y0, x1, y1) {
       if (crosses(x0, y0, x1, y1, s.a.x, s.a.y, s.b.x, s.b.y)) grab(w, s.a.pin ? s.b : s.a, x1, y1);
     }
   }
-  if (snagged.length >= cap() && !fullWarned) {
-    fullWarned = true; thud(); buzz(35, true);
-    floaters.push({ x: x1, y: y1 - 34, text: 'Duster full! Lift to shake out', life: 1.3 });
+  warnFull(x1, y1);
+}
+function warnFull(x, y) {
+  if (snagged.length < cap() || fullWarned) return;
+  fullWarned = true; thud(); buzz(35, true);
+  floaters.push({ x, y: y - 34, text: vacuum() ? 'Bag full! Lift to empty' : 'Duster full! Lift to shake out', life: 1.3 });
+}
+// Vacuums draw loose threads toward the nozzle and swallow a few bits per frame.
+// Anchored threads aren't pulled, so they still have to be swept by hand.
+function suck() {
+  const v = vacuum();
+  if (!ptr.down || !v) return;
+  let grabbed = 0;
+  const full = snagged.length >= cap(), r = reach();
+  for (const w of webs) for (const q of w.P) {
+    if (q.snag || q.dead) continue;
+    const dx = ptr.x - q.x, dy = ptr.y - q.y, d = Math.hypot(dx, dy);
+    if (q.fall) {                                  // broken-off bits fly into the nozzle instead of falling
+      if (d > v.pull * 1.6) continue;
+      if (d < r * .7) { for (const st of q.adj) kill(w, st); q.dead = true; continue; }
+      const f = v.force * 3 * (1.2 - d / (v.pull * 1.6)); q.x += dx / d * f; q.y += dy / d * f - .2; q.a = Math.min(1, q.a + .03);
+      continue;
+    }
+    if (d > v.pull || full) continue;
+    if (d < r && grabbed < v.rate && snagged.length < cap()) { grab(w, q, ptr.x, ptr.y); grabbed++; continue; }
+    if (!q.pin && d > 1) { const f = v.force * (1 - d / v.pull); q.x += dx / d * f; q.y += dy / d * f; }
   }
+  warnFull(ptr.x, ptr.y);
+  if (hum && T % 6 === 0) hum.o.frequency.setTargetAtTime(hum.base * (1 + .3 * Math.min(1, snagged.length / cap())), AC.currentTime, .1);
 }
 function release() {
   if (!ptr.down) return;
-  ptr.down = false;
+  ptr.down = false; humStop();
   let n = 0;
   for (const q of snagged) {
     for (const w of webs) if (w.P.includes(q)) { for (const s of q.adj) if (s.alive) { kill(w, s); n++; } break; }
@@ -446,7 +493,7 @@ function release() {
 function toV(e) { return { x: (e.clientX - OX) / S, y: (e.clientY - OY) / S }; }
 cv.addEventListener('pointerdown', e => {
   audio(); cv.setPointerCapture(e.pointerId);
-  const p = toV(e); ptr.x = p.x; ptr.y = p.y; ptr.down = true; sweep(p.x, p.y, p.x, p.y);
+  const p = toV(e); ptr.x = p.x; ptr.y = p.y; ptr.down = true; if (vacuum()) humStart(); sweep(p.x, p.y, p.x, p.y);
 });
 cv.addEventListener('pointermove', e => {
   flushHaptic();
@@ -485,7 +532,21 @@ function flushHaptic() {
 }
 
 // ---------- sound ----------
-let AC = null, lastSnap = 0;
+let AC = null, lastSnap = 0, hum = null;
+function humStart() {                       // vacuum motor: low saw + octave, muffled
+  if (!AC || hum) return;
+  const base = inHand() >= 5 ? 62 : 80, t = AC.currentTime;
+  const o = AC.createOscillator(), o2 = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain();
+  o.type = 'sawtooth'; o.frequency.value = base; o2.type = 'triangle'; o2.frequency.value = base * 2.01;
+  f.type = 'lowpass'; f.frequency.value = 480; g.gain.value = 0; g.gain.setTargetAtTime(.05, t, .08);
+  o.connect(f); o2.connect(f); f.connect(g).connect(AC.destination); o.start(t); o2.start(t);
+  hum = { o, o2, g, base };
+}
+function humStop() {
+  if (!hum) return;
+  const { o, o2, g } = hum, t = AC.currentTime; hum = null;
+  g.gain.setTargetAtTime(0, t, .06); o.stop(t + .4); o2.stop(t + .4);
+}
 function thud() {
   if (!AC) return;
   const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
@@ -878,9 +939,10 @@ function drawDuster() {
   const x = ptr.x, y = ptr.y;
   const fill = Math.min(1, snagged.length / cap()), full = fill >= 1;
   const jig = full ? Math.sin(T * .9) * 1.2 : 0;                 // full duster trembles
+  if (vacuum()) return drawVacuum(x, y, fill, full, jig);
   ctx.strokeStyle = '#3a2418'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(x + 8, y + 10); ctx.lineTo(x + 34, y + 48); ctx.stroke();
-  const tk = tier('capacity'), rs = reach() / 16;
+  const tk = inHand(), rs = reach() / 16;
   if (tk === 3) { ctx.strokeStyle = '#c9a45c'; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.moveTo(x + 8, y + 10); ctx.lineTo(x + 34, y + 48); ctx.stroke(); }
   ctx.strokeStyle = '#b8914f'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x + 7, y + 9); ctx.lineTo(x + 10, y + 13); ctx.stroke();
   const cols = [['#2a2224', '#4a3c3f', '#3a2f31', '#5e4e50'], ['#5a4a42', '#7a675c', '#4a3c36', '#8c7a6c'],
@@ -895,6 +957,50 @@ function drawDuster() {
   // capacity ring
   ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(0,0,0,.35)';
   const rr = reach() + 6;
+  ctx.beginPath(); ctx.arc(x, y, rr, 0, PI * 2); ctx.stroke();
+  if (fill > 0) {
+    ctx.strokeStyle = full ? `rgba(230,120,90,${.7 + .3 * Math.sin(T * .3)})` : '#d6b06a';
+    ctx.beginPath(); ctx.arc(x, y, rr, -PI / 2, -PI / 2 + fill * PI * 2); ctx.stroke();
+  }
+}
+
+function drawVacuum(x, y, fill, full, jig) {
+  const v = vacuum(), steam = inHand() >= 5;
+  const metal = steam ? '#b8734a' : '#c9a45c', dark = steam ? '#7a4628' : '#8a6a36', shine = steam ? '#e0a27a' : '#ecd08a';
+  // suction streaks drifting into the mouth
+  if (!full) {
+    ctx.strokeStyle = 'rgba(225,232,255,.22)'; ctx.lineWidth = 1;
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * PI * 2 + i * .7, ph = (T * .035 + i * .37) % 1, r = v.pull * (1 - ph);
+      ctx.globalAlpha = Math.sin(ph * PI);
+      ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); ctx.lineTo(x + Math.cos(a) * (r - 7), y + Math.sin(a) * (r - 7)); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  // hose from the nozzle neck down and off to the bottom right
+  const th = -0.6, nx = x + jig + 20 * Math.sin(-th), ny = y + 20 * Math.cos(th);
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#231b1b'; ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.moveTo(nx, ny); ctx.bezierCurveTo(nx + 18, ny + 40, nx + 70, ny + 30, nx + 90, ny + 140); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.lineWidth = 8; ctx.setLineDash([1.5, 3]); ctx.stroke(); ctx.setLineDash([]);
+  // nozzle: a flared metal mouth
+  ctx.save(); ctx.translate(x + jig, y); ctx.rotate(th);
+  ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(11, 0); ctx.lineTo(4.5, 21); ctx.lineTo(-4.5, 21); ctx.closePath(); ctx.fillStyle = metal; ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(-7, 2, 2.5, 16);
+  ctx.fillStyle = dark; ctx.fillRect(-6, 13, 12, 3);
+  if (steam) { ctx.fillStyle = shine; for (const rx of [-7, 0, 7]) { ctx.beginPath(); ctx.arc(rx * .8, 7, .9, 0, PI * 2); ctx.fill(); } }
+  ctx.fillStyle = '#120d0d'; ctx.beginPath(); ctx.ellipse(0, 0, 11, 3.6, 0, 0, PI * 2); ctx.fill();
+  ctx.strokeStyle = shine; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.restore();
+  // little puffs of steam from the copper vacuum
+  if (steam) for (let i = 0; i < 3; i++) {
+    const ph = (T * .02 + i / 3) % 1;
+    ctx.fillStyle = `rgba(230,230,235,${.25 * (1 - ph)})`;
+    ctx.beginPath(); ctx.arc(nx + 14 + ph * 10, ny + 6 - ph * 22, 2 + ph * 4, 0, PI * 2); ctx.fill();
+  }
+  // bag capacity ring
+  const rr = reach() + 6;
+  ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(0,0,0,.35)';
   ctx.beginPath(); ctx.arc(x, y, rr, 0, PI * 2); ctx.stroke();
   if (fill > 0) {
     ctx.strokeStyle = full ? `rgba(230,120,90,${.7 + .3 * Math.sin(T * .3)})` : '#d6b06a';
@@ -921,7 +1027,7 @@ function draw() {
   ctx.fillStyle = '#15100e'; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(DPR * S, 0, 0, DPR * S, DPR * OX, DPR * OY);
   ctx.save(); ctx.beginPath(); ctx.roundRect(0, 0, VW, VH, 6); ctx.clip();
-  const dirt = webs.length / SPOTS.length;
+  const dirt = webs.length / MAX_WEBS;
   drawRoom();
   drawDecor();
   drawLight(dirt);
@@ -930,7 +1036,7 @@ function draw() {
   ctx.strokeStyle = 'rgba(184,145,79,.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(-3, -3, VW + 6, VH + 6, 8); ctx.stroke();
   drawFx();
   drawDuster();
-  const clean = Math.round(100 * (1 - webs.reduce((a, w) => a + w.alive / w.total, 0) / SPOTS.length));
+  const clean = Math.round(100 * (1 - webs.reduce((a, w) => a + w.alive / w.total, 0) / MAX_WEBS));
   const hud = silk + '|' + clean;
   if (hud !== lastHud) { lastHud = hud; silkEl.textContent = silk; cleanEl.textContent = clean + '% tidy'; }
 }
@@ -945,10 +1051,15 @@ function itemRow(kicker, name, desc, key, cost, ownedText) {
 }
 function renderShop() {
   document.getElementById('purse').textContent = silk;
+  document.getElementById('ownedTools').innerHTML = TOOLS.capacity.tiers.slice(0, tier('capacity') + 1).map((t, i) => {
+    const btn = i === inHand() ? '<button class="buy owned" disabled>In hand</button>' : `<button class="buy use" data-use="${i}">Use</button>`;
+    return `<div class="item"><div class="info"><div class="kicker">Level ${i + 1}</div><div class="name">${t.name}</div>` +
+      `<div class="desc">Holds ${t.val}${t.vac ? ', with suction' : ''}.</div></div>${btn}</div>`;
+  }).join('');
   document.getElementById('toolList').innerHTML = Object.entries(TOOLS).map(([id, t]) => {
     const k = tier(id), next = t.tiers[k + 1];
-    return next ? itemRow(`${t.label}: upgrade from ${t.tiers[k].name.toLowerCase()}`, next.name, next.desc, 'tool:' + id, next.cost)
-      : itemRow(t.label, t.tiers[k].name, 'The finest there is.', '', 0, 'Owned');
+    return next ? itemRow(`${t.label} · level ${k + 2} of ${t.tiers.length}`, next.name, next.desc, 'tool:' + id, next.cost)
+      : itemRow(`${t.label} · level ${k + 1} of ${t.tiers.length}`, t.tiers[k].name, 'The finest there is.', '', 0, 'Owned');
   }).join('');
   document.getElementById('decorList').innerHTML = DECOR.map(d =>
     itemRow('', d.name, d.desc, 'decor:' + d.id, d.cost, hasDecor(d.id) ? 'In the study' : '')).join('');
@@ -971,13 +1082,15 @@ function buy(key, btn) {
     btn.textContent = `${item.cost - silk} short`; setTimeout(renderShop, 1100); return;
   }
   silk -= item.cost; audio(); chime();
-  if (kind === 'tool') { state.tools[id] = tier(id) + 1; save(); renderShop(); toast(`${item.name} acquired. ${item.desc}`); return; }
+  if (kind === 'tool') { state.tools[id] = tier(id) + 1; if (id === 'capacity') state.equipped = state.tools[id]; save(); renderShop(); toast(`${item.name} acquired. ${item.desc}`); return; }
   state.decor[id] = true; save(); closeShop();
   celebrate(item.at[0], item.at[1], item.name + '!');
 }
 document.getElementById('silk').addEventListener('click', openShop);
 document.getElementById('closeShop').addEventListener('click', closeShop);
 shopEl.addEventListener('click', e => {
+  const u = e.target.closest('[data-use]');
+  if (u) { state.equipped = +u.dataset.use; save(); renderShop(); return; }
   if (e.target === shopEl) return closeShop();
   const b = e.target.closest('[data-buy]'); if (b) buy(b.dataset.buy, b);
 });
