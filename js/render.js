@@ -164,18 +164,19 @@ function draw() {
   ctx.fillStyle = '#15100e'; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(DPR * S, 0, 0, DPR * S, DPR * OX, DPR * OY);
   ctx.save(); ctx.beginPath(); ctx.roundRect(0, 0, VW, VH, 6); ctx.clip();
-  const dirt = Math.min(1, webs.length / MAX_WEBS);
+  const R = ROOMS[curRoom()], dirt = Math.min(1, webs.length / R.max);
   skyStep();
-  drawRoom();
-  drawDecor();
-  drawLight(dirt);
+  R.draw();                                             // the room, its decorations and its light
+  R.decor();
+  R.light(dirt);
   drawWebs();
+  if (roomFade > 0) { ctx.fillStyle = `rgba(21,16,14,${roomFade})`; ctx.fillRect(0, 0, VW, VH); roomFade = Math.max(0, roomFade - .05); }
   ctx.restore();
   ctx.strokeStyle = 'rgba(184,145,79,.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(-3, -3, VW + 6, VH + 6, 8); ctx.stroke();
   drawFx();
   drawDuster();
-  const clean = Math.max(0, Math.round(100 * (1 - webs.reduce((a, w) => a + w.alive / w.total, 0) / MAX_WEBS)));
-  const hud = silk + '|' + clean + '|' + streakText();
-  if (hud !== lastHud) { lastHud = hud; silkEl.textContent = silk; cleanEl.textContent = clean + '% tidy'; streakEl.textContent = streakText(); checkShopHint(); }
+  const clean = Math.max(0, Math.round(100 * (1 - webs.reduce((a, w) => a + w.alive / w.total, 0) / R.max)));
+  const hud = silk + '|' + clean + '|' + streakText() + '|' + curRoom() + '|' + state.unlocked.map(webCount).join();
+  if (hud !== lastHud) { lastHud = hud; silkEl.textContent = silk; cleanEl.textContent = clean + '% tidy'; streakEl.textContent = streakText(); checkShopHint(); renderRoomTabs(); }
   drawGhostHand();
 }

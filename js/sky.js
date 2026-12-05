@@ -113,56 +113,66 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { re
 
 // ---------- drawing the sky in the window (called inside the window's clip) ----------
 const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
-function drawWindowSky() {
-  const C = SKY.cur;
-  ctx.fillStyle = rgb(C.top); ctx.fillRect(150, 80, 100, 180);
-  const g = ctx.createLinearGradient(0, 90, 0, 256); g.addColorStop(0, rgb(C.top)); g.addColorStop(1, rgb(C.bot));
-  ctx.fillStyle = g; ctx.fillRect(150, 80, 100, 180);
+// Draws the sky (time of day and weather) into any rectangle; call inside a clip of the glass.
+// Sizes and counts scale with the area, relative to the study's window (100 x 180).
+// `skyline` draws whatever is outside (rooftops, a garden), between the clouds and the weather.
+function drawSky(x0, y0, w, h, skyline) {
+  const C = SKY.cur, k = Math.sqrt(w * h / 18000), sz = Math.min(1.6, k);
+  const g = ctx.createLinearGradient(0, y0 + 10, 0, y0 + h - 4); g.addColorStop(0, rgb(C.top)); g.addColorStop(1, rgb(C.bot));
+  ctx.fillStyle = g; ctx.fillRect(x0, y0, w, h);
   if (C.stars > .02) {
-    ctx.fillStyle = rgb([233, 225, 204], C.stars);
-    for (const [x, y] of [[170, 118], [184, 150], [232, 170], [166, 200], [214, 214], [190, 104], [238, 140], [160, 160]]) { ctx.beginPath(); ctx.arc(x, y, .9, 0, PI * 2); ctx.fill(); }
+    const R = rng(4242); ctx.fillStyle = rgb([233, 225, 204], C.stars);
+    for (let i = 0, n = Math.min(70, Math.round(8 * k * k)); i < n; i++) { ctx.beginPath(); ctx.arc(x0 + R() * w, y0 + R() * h * .8, .8 + R() * .4, 0, PI * 2); ctx.fill(); }
   }
+  const bx = x0 + .76 * w;
   if (C.moon > .02) {
-    ctx.fillStyle = rgb([241, 230, 200], .12 * C.moon); ctx.beginPath(); ctx.arc(226, 150, 22, 0, PI * 2); ctx.fill();   // below the hanging lamp
-    ctx.fillStyle = rgb([241, 230, 200], C.moon); ctx.beginPath(); ctx.arc(226, 150, 10, 0, PI * 2); ctx.fill();
+    const my = y0 + .39 * h;
+    ctx.fillStyle = rgb([241, 230, 200], .12 * C.moon); ctx.beginPath(); ctx.arc(bx, my, 22 * sz, 0, PI * 2); ctx.fill();
+    ctx.fillStyle = rgb([241, 230, 200], C.moon); ctx.beginPath(); ctx.arc(bx, my, 10 * sz, 0, PI * 2); ctx.fill();
   }
   if (C.sun > .02) {
-    const sy = 172 - 26 * C.day;                        // low at dawn and dusk, higher at midday (kept below the lamp)
-    const r = ctx.createRadialGradient(222, sy, 4, 222, sy, 40);
+    const sy = y0 + (.51 - .145 * C.day) * h;               // low at dawn and dusk, higher at midday
+    const r = ctx.createRadialGradient(bx - 4, sy, 4, bx - 4, sy, 40 * sz);
     r.addColorStop(0, rgb([255, 244, 214], .55 * C.sun)); r.addColorStop(1, rgb([255, 244, 214], 0));
-    ctx.fillStyle = r; ctx.fillRect(180, sy - 40, 84, 80);
-    ctx.fillStyle = rgb([255, 247, 222], C.sun); ctx.beginPath(); ctx.arc(222, sy, 10, 0, PI * 2); ctx.fill();
+    ctx.fillStyle = r; ctx.fillRect(bx - 4 - 40 * sz, sy - 40 * sz, 80 * sz, 80 * sz);
+    ctx.fillStyle = rgb([255, 247, 222], C.sun); ctx.beginPath(); ctx.arc(bx - 4, sy, 10 * sz, 0, PI * 2); ctx.fill();
   }
   if (C.clouds > .02) {                                 // soft clouds drifting past
-    const col = mix(mix([52, 58, 74], [238, 240, 244], C.day), C.top, .25);
-    for (let i = 0; i < 5; i++) {
-      const x = 120 + ((i * 53 + T * .05 * (1 + i % 3 * .4)) % 170), y = 102 + (i * 29) % 90, s = .8 + (i % 3) * .3;
+    const col = mix(mix([52, 58, 74], [238, 240, 244], C.day), C.top, .25), n = Math.max(5, Math.round(5 * k));
+    for (let i = 0; i < n; i++) {
+      const x = x0 - 30 + ((i * 53 * k + T * .05 * (1 + i % 3 * .4)) % (w + 70)), y = y0 + 22 + (i * 29 * k) % (h * .5), s = (.8 + (i % 3) * .3) * Math.min(1.4, k);
       ctx.fillStyle = rgb(mix(col, [255, 255, 255], i % 2 * .08), .85 * C.clouds);
       ctx.beginPath(); ctx.ellipse(x, y, 20 * s, 7 * s, 0, 0, PI * 2); ctx.ellipse(x + 10 * s, y - 5 * s, 12 * s, 7 * s, 0, 0, PI * 2);
       ctx.ellipse(x - 11 * s, y - 2 * s, 10 * s, 5 * s, 0, 0, PI * 2); ctx.fill();
     }
   }
-  poly([154, 256, 154, 236, 178, 224, 204, 232, 226, 218, 246, 228, 246, 256], rgb(C.roof));   // distant rooftops
+  if (skyline) skyline(C);
   if (C.fog > .02) {
-    ctx.fillStyle = rgb(mix([70, 74, 84], [214, 214, 218], C.day), .55 * C.fog); ctx.fillRect(150, 80, 100, 180);
-    for (let i = 0; i < 3; i++) { ctx.fillStyle = rgb([230, 230, 234], .18 * C.fog); ctx.fillRect(150, 150 + i * 32 + Math.sin(T * .01 + i) * 6, 100, 14); }
+    ctx.fillStyle = rgb(mix([70, 74, 84], [214, 214, 218], C.day), .55 * C.fog); ctx.fillRect(x0, y0, w, h);
+    for (let i = 0; i < 3; i++) { ctx.fillStyle = rgb([230, 230, 234], .18 * C.fog); ctx.fillRect(x0, y0 + h * (.39 + i * .18) + Math.sin(T * .01 + i) * 6, w, 14); }
   }
   if (C.snow > .02) {
     ctx.fillStyle = rgb([250, 250, 255], .9 * C.snow);
-    for (let i = 0; i < 26; i++) {
-      const x = 152 + ((i * 29 + Math.sin(T * .02 + i) * 6 + T * .12) % 96), y = 88 + ((i * 47 + T * .5 * (1 + (i % 3) * .3)) % 172);
+    for (let i = 0, n = Math.min(140, Math.round(26 * k * k)); i < n; i++) {
+      const x = x0 + ((i * 29 + Math.sin(T * .02 + i) * 6 + T * .12) % w), y = y0 + ((i * 47 + T * .5 * (1 + (i % 3) * .3)) % h);
       ctx.beginPath(); ctx.arc(x, y, 1.1 + (i % 3) * .5, 0, PI * 2); ctx.fill();
     }
   }
   if (C.rain > .02) {                                    // rain streaks, and drops on the glass
     ctx.strokeStyle = rgb([190, 205, 235], .3 * Math.min(1, C.rain)); ctx.lineWidth = .7;
-    const n = Math.round(16 * C.rain);
-    for (let i = 0; i < n; i++) {
-      const x = 154 + ((i * 37 + T * .4) % 92), y = 90 + ((i * 53 + T * 3.2) % 170);
+    for (let i = 0, n = Math.min(110, Math.round(16 * C.rain * k * k)); i < n; i++) {
+      const x = x0 + 4 + ((i * 37 + T * .4) % (w - 8)), y = y0 + 10 + ((i * 53 + T * 3.2) % (h - 10));
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 1.2, y + 7); ctx.stroke();
     }
     ctx.fillStyle = rgb([200, 215, 240], .35 * Math.min(1, C.rain));
-    for (let i = 0; i < 9; i++) { const x = 158 + (i * 47) % 84, y = 110 + ((i * 71 + T * .05 * (1 + i % 3)) % 140); ctx.beginPath(); ctx.arc(x, y, .9 + (i % 3) * .3, 0, PI * 2); ctx.fill(); }
+    for (let i = 0, n = Math.min(60, Math.round(9 * k * k)); i < n; i++) {
+      const x = x0 + 8 + (i * 47) % (w - 16), y = y0 + 30 + ((i * 71 + T * .05 * (1 + i % 3)) % (h - 40));
+      ctx.beginPath(); ctx.arc(x, y, .9 + (i % 3) * .3, 0, PI * 2); ctx.fill();
+    }
   }
-  if (SKY.flash > 0) { ctx.fillStyle = rgb([236, 240, 255], .75 * SKY.flash); ctx.fillRect(150, 80, 100, 180); }
+  if (SKY.flash > 0) { ctx.fillStyle = rgb([236, 240, 255], .75 * SKY.flash); ctx.fillRect(x0, y0, w, h); }
+}
+// The study's window, with distant rooftops.
+function drawWindowSky() {
+  drawSky(150, 80, 100, 180, C => poly([154, 256, 154, 236, 178, 224, 204, 232, 226, 218, 246, 228, 246, 256], rgb(C.roof)));
 }

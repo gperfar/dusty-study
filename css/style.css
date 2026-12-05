@@ -58,3 +58,14 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:b
 .buy.owned{background:transparent;border-color:transparent;color:#5f7550;font-style:italic;cursor:default}
 .buy.shake{animation:shake .35s}
 @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+
+/* room tabs */
+#rooms{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 10px);transform:translateX(-50%);display:flex;gap:6px;z-index:5}
+.roomtab{font:inherit;font-size:16px;font-weight:600;border:1px solid rgba(184,145,79,.5);border-radius:3px;padding:4px 11px;
+  background:rgba(239,227,200,.1);color:#d6b06a;cursor:pointer;white-space:nowrap}
+.roomtab.active{background:#efe3c8;color:#2a1c14;border-color:#b8914f}
+.roomtab.locked{font-style:italic;border-style:dashed}
+.badge{display:inline-block;min-width:17px;margin-left:6px;padding:0 4px;border-radius:9px;background:#7a2a2e;color:#efe3c8;font-size:13px;line-height:17px;text-align:center}
+#tidyPill{pointer-events:auto;cursor:default}
+#dev{bottom:calc(env(safe-area-inset-bottom) + 50px)}
+#dev[hidden]{display:none}

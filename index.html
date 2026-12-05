@@ -18,8 +18,9 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="hud"><button class="pill btn" id="silk"><span><span id="silkN">0</span> silk</span><span class="cta">Shop</span></button><div id="title">The Dusty Study</div><div class="hudR"><div class="pill"><span id="clean">100% tidy</span><span class="streak" id="streak"></span></div><button class="pill btn gear" id="gear" aria-label="Settings">&#9881;&#xFE0E;</button></div></div>
+<div id="hud"><button class="pill btn" id="silk"><span><span id="silkN">0</span> silk</span><span class="cta">Shop</span></button><div id="title">The Dusty Study</div><div class="hudR"><div class="pill" id="tidyPill"><span id="clean">100% tidy</span><span class="streak" id="streak"></span></div><button class="pill btn gear" id="gear" aria-label="Settings">&#9881;&#xFE0E;</button></div></div>
 <div id="toast"></div>
+<nav id="rooms" aria-label="Rooms"></nav>
 <div id="settings" class="sheet" aria-hidden="true"><div class="ledger" role="dialog" aria-label="Settings">
   <header><h2>Settings</h2><button class="close" id="closeSettings">Close</button></header>
   <h3>Sound</h3><div id="soundList"></div>
@@ -33,9 +34,10 @@
 <div id="shop" class="sheet" aria-hidden="true"><div class="ledger" role="dialog" aria-label="The Curiosity Shop">
   <header><h2>The Curiosity Shop</h2><button class="close" id="closeShop">Close</button></header>
   <p class="purse">You have <b id="purse">0</b> silk to spend.</p>
+  <div id="roomList"></div>
   <h3>Your cleaning tools</h3><div id="ownedTools"></div>
   <h3>Upgrades</h3><div id="toolList"></div>
-  <h3>For the study</h3><div id="decorList"></div>
+  <div id="decorList"></div>
   <h3>Save book</h3>
   <p class="note">To move your study to another phone or web address, copy your save code and keep it somewhere safe (Notes works well), then use "Load a save" there.</p>
   <div class="savebtns"><button class="buy" id="copySave">Copy save code</button><button class="buy use" id="showLoad">Load a save</button></div>
@@ -59,6 +61,7 @@
 <script src="js/audio.js"></script>
 <script src="js/sky.js"></script>
 <script src="js/room.js"></script>
+<script src="js/conservatory.js"></script>
 <script src="js/render.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/main.js"></script>

@@ -429,3 +429,6 @@ function drawMoreDecor() {
     ctx.fillStyle = '#8a6a36'; ctx.beginPath(); ctx.arc(296, 597, 2.6, 0, PI * 2); ctx.fill();
   }
 }
+
+// The study's drawing, registered with its room.
+Object.assign(ROOMS.study, { draw: drawRoom, decor: drawDecor, light: drawLight });

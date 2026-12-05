@@ -18,7 +18,7 @@ const TOOLS = {
     { name: 'Broad sweep', desc: 'Fuller plumes catch more threads.', val: 20, cost: 3000 },
     { name: 'Sweeping arc', desc: 'The widest reach of all.', val: 24, cost: 10000 }] },
 };
-const DECOR = [
+const DECOR = [                // room: which room it belongs in (the study unless stated)
   { id: 'fern', name: 'Potted fern', desc: 'Lives atop the bookcase. Very forgiving.', cost: 400, at: [102, 92] },
   { id: 'tea', name: 'Cup of tea', desc: 'Always warm, somehow.', cost: 600, at: [225, 378] },
   { id: 'sconce', name: 'Brass wall sconce', desc: 'More candlelight above the desk.', cost: 1500, at: [230, 272] },
@@ -32,7 +32,10 @@ const DECOR = [
   { id: 'clock', name: 'Wall clock', desc: 'Brass, above the desk. Keeps the real time.', cost: 14000, at: [314, 292] },
   { id: 'telescope', name: 'Brass telescope', desc: 'Pointed at the window, for clear nights.', cost: 20000, at: [290, 572] },
 ];
-function newState() { return { v: 1, lastTick: Date.now(), carry: 0, silk: 0, webs: [], tools: { capacity: 0, reach: 0 }, decor: {}, hidden: {}, streak: { n: 0, day: '' } }; }
+function newState() {
+  return { v: 1, lastTick: Date.now(), silk: 0, room: 'study', unlocked: ['study'], rooms: { study: { webs: [], carry: 0 } },
+    tools: { capacity: 0, reach: 0 }, decor: {}, hidden: {}, streak: { n: 0, day: '' } };
+}
 function tier(id) { return (state && state.tools && state.tools[id]) || 0; }
 // The tool in hand: any level bought so far. Defaults to the best one owned.
 function inHand() { const e = state && state.equipped; return e == null ? tier('capacity') : Math.min(e, tier('capacity')); }
@@ -43,48 +46,76 @@ function showsDecor(id) { return hasDecor(id) && !(state.hidden && state.hidden[
 function hasDecor(id) { return !!(state && state.decor && state.decor[id]); }
 
 // ---------- state ----------
+// `webs` holds the live webs of the room you're in; other rooms keep theirs saved in state.rooms.
 let state, webs = [], silk = 0;
+const curRoom = () => (state && state.room) || 'study';
+function roomData(id) { if (!state.rooms[id]) state.rooms[id] = { webs: [], carry: 0 }; return state.rooms[id]; }
+function webCount(id) { return id === curRoom() ? webs.length : roomData(id).webs.length; }
+function serializeWebs(list) {
+  return list.filter(w => w.alive > 0).map(w => {
+    const o = { spot: w.spot, seed: w.seed };
+    if (w.kind) o.kind = w.kind;
+    if (w.alive < w.total) { o.n = w.L.length; o.dead = w.deadList(); }   // remember half-cleared webs
+    return o;
+  });
+}
+function liveWebs(id) {
+  return roomData(id).webs.filter(o => o.spot < ROOMS[id].spots.length)
+    .map(o => { const w = new Web(o.spot, o.seed, id); w.alpha = 1; return w.restore(o); }).filter(w => w.alive > 0);
+}
+// Older saves had one room: move its webs into the study.
+function migrate(st) {
+  if (!st.rooms) { st.rooms = { study: { webs: st.webs || [], carry: st.carry || 0 } }; delete st.webs; delete st.carry; }
+  st.unlocked = (st.unlocked || ['study']).filter(id => ROOMS[id]);
+  if (!st.unlocked.includes('study')) st.unlocked.unshift('study');
+  if (!st.room || !st.unlocked.includes(st.room)) st.room = 'study';
+  return st;
+}
 function load() {
   try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) { state = null; }
   if (!state || state.v !== 1) return false;
+  migrate(state);
   state.tools = state.tools || { capacity: 0, reach: 0 }; state.decor = state.decor || {};
   state.hidden = state.hidden || {}; state.streak = state.streak || { n: 0, day: '' };
   if (state.decor.cat) { delete state.decor.cat; state.decor.rubber = true; }   // the cat was replaced by a plant
   silk = state.silk || 0;
-  webs = (state.webs || []).filter(o => o.spot < SPOTS.length)
-    .map(o => { const w = new Web(o.spot, o.seed); w.alpha = 1; return w.restore(o); }).filter(w => w.alive > 0);
+  webs = liveWebs(curRoom());
   return true;
 }
 let replacingSave = false;           // set while loading a save code, so the reload doesn't save over it
 function save() {
   if (replacingSave) return;
   state.silk = silk;
-  state.webs = webs.filter(w => w.alive > 0).map(w => {
-    const o = { spot: w.spot, seed: w.seed };
-    if (w.kind) o.kind = w.kind;
-    if (w.alive < w.total) { o.n = w.L.length; o.dead = w.deadList(); }   // remember half-cleared webs
-    return o;
-  });
+  roomData(curRoom()).webs = serializeWebs(webs);
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
 }
 // Empty spots fill first; once every spot has a web, a second web can grow over the first.
-const MAX_WEBS = 32, MAX_PER_SPOT = 2;
+const MAX_PER_SPOT = 2;
 // Rare kinds: about 1 in 20 webs is golden; some are old and dusty (more of them after a long absence).
 const GOLD_CHANCE = .05, DUSTY_CHANCE = .1, DUSTY_CHANCE_OLD = .3, GIANT_AFTER_MS = 5 * 864e5;
-function spawnWeb(spin, old) {
-  if (webs.length >= MAX_WEBS) return null;
-  const count = SPOTS.map(() => 0); for (const w of webs) count[w.spot]++;
-  const pool = SPOTS.map((_, i) => i).filter(i => i !== GIANT_SPOT);
+// Grows a web in any room: a live Web in the room you're in, or a saved description in the others.
+function spawnWeb(room = curRoom(), spin, old) {
+  const R = ROOMS[room], live = room === curRoom(), list = live ? webs : roomData(room).webs;
+  if (list.length >= R.max) return null;
+  const count = R.spots.map(() => 0); for (const w of list) count[w.spot]++;
+  const pool = R.spots.map((_, i) => i).filter(i => i !== R.giant);
   const least = Math.min(...pool.map(i => count[i])); if (least >= MAX_PER_SPOT) return null;
-  const pick = pool.filter(i => count[i] === least);
-  const w = new Web(pick[Math.floor(Math.random() * pick.length)], Math.floor(Math.random() * 2 ** 31));
-  const roll = Math.random();
-  if (roll < GOLD_CHANCE) w.kind = 'gold';
-  else if (roll < GOLD_CHANCE + (old ? DUSTY_CHANCE_OLD : DUSTY_CHANCE)) w.kind = 'dusty';
+  const pick = pool.filter(i => count[i] === least), spot = pick[Math.floor(Math.random() * pick.length)];
+  const seed = Math.floor(Math.random() * 2 ** 31), roll = Math.random();
+  const kind = roll < GOLD_CHANCE ? 'gold' : roll < GOLD_CHANCE + (old ? DUSTY_CHANCE_OLD : DUSTY_CHANCE) ? 'dusty' : undefined;
+  if (!live) { const o = { spot, seed }; if (kind) o.kind = kind; list.push(o); return o; }
+  const w = new Web(spot, seed, room); w.kind = kind;
   if (spin) { w.build = 0; w.alpha = 1; if (w.kind === 'gold') { glint(); toast('A golden web is being spun. Catch it for triple silk!'); } }
   webs.push(w);
   return w;
 }
+function addGiant(room) {
+  const R = ROOMS[room], seed = Math.floor(Math.random() * 2 ** 31);
+  if (room !== curRoom()) { roomData(room).webs.push({ spot: R.giant, seed, kind: 'giant' }); return; }
+  const w = new Web(R.giant, seed, room); w.kind = 'giant'; webs.push(w);
+}
+const houseClean = () => state.unlocked.every(id => webCount(id) === 0);
+const roomLabel = id => 'the ' + ROOMS[id].short.toLowerCase();   // "the study", "the conservatory"
 // ---------- daily rhythm: a bonus for the first spotless study each day, and a gentle streak ----------
 const DAILY_BONUS = 50;
 const dayKey = (t = new Date()) => `${t.getFullYear()}-${t.getMonth() + 1}-${t.getDate()}`;
@@ -95,7 +126,7 @@ function dailyClean() {
   st.n = st.day === yesterdayKey() ? st.n + 1 : 1; st.day = today;
   silk += DAILY_BONUS; glint();
   celebrate(200, 300, `Spotless! +${DAILY_BONUS}`);
-  toast(`A spotless study! Daily tidy bonus: +${DAILY_BONUS} silk.` + (st.n >= 2 ? ` That's ${st.n} days in a row.` : ''));
+  toast(`A spotless ${state.unlocked.length > 1 ? 'house' : 'study'}! Daily tidy bonus: +${DAILY_BONUS} silk.` + (st.n >= 2 ? ` That's ${st.n} days in a row.` : ''));
   save();
 }
 // Shown only from 2 days on, and only while it's alive (cleaned today or yesterday). Missing a day just resets it.
@@ -109,28 +140,52 @@ function fmtDur(ms) {
   if (h < 36) return Math.round(h) + ' hour' + (Math.round(h) === 1 ? '' : 's');
   return Math.round(h / 24) + ' days';
 }
+// Every unlocked room grows its own webs while you're away.
 function tick(show) {
   const now = Date.now(), el = Math.max(0, now - state.lastTick);
-  state.lastTick = now; state.carry += el;
-  const n = Math.floor(state.carry / SPAWN_MS); state.carry -= n * SPAWN_MS;
-  let spawned = 0, golden = 0, giant = false;
-  for (let i = 0; i < n; i++) {
-    const w = spawnWeb(!show, el >= 2 * 864e5);
-    if (!w) { state.carry = 0; break; }
-    spawned++; if (w.kind === 'gold') golden++;
-  }
-  if (el >= GIANT_AFTER_MS && !webs.some(w => w.kind === 'giant')) {
-    const w = new Web(GIANT_SPOT, Math.floor(Math.random() * 2 ** 31)); w.kind = 'giant'; webs.push(w); giant = true;
+  state.lastTick = now;
+  let spawned = 0, golden = 0; const giants = [], perRoom = {};
+  for (const id of state.unlocked) {
+    const rd = roomData(id); rd.carry = (rd.carry || 0) + el;
+    const n = Math.floor(rd.carry / SPAWN_MS); rd.carry -= n * SPAWN_MS;
+    for (let i = 0; i < n; i++) {
+      const w = spawnWeb(id, !show && id === curRoom(), el >= 2 * 864e5);
+      if (!w) { rd.carry = 0; break; }
+      spawned++; perRoom[id] = (perRoom[id] || 0) + 1; if (w.kind === 'gold') golden++;
+    }
+    const list = id === curRoom() ? webs : rd.webs;
+    if (ROOMS[id].giant != null && el >= GIANT_AFTER_MS && !list.some(w => w.kind === 'giant')) { addGiant(id); giants.push(id); }
   }
   save();
   if (show && el > 20 * 60e3) {
+    const cur = curRoom(), others = state.unlocked.filter(id => id !== cur && perRoom[id]);
     let msg;
-    if (webs.length >= MAX_WEBS - 2) msg = `Away ${fmtDur(el)}… the spiders have claimed the study. Fetch the duster.`;
+    if (webs.length >= ROOMS[cur].max - 2) msg = `Away ${fmtDur(el)}… the spiders have claimed ${roomLabel(cur)}. Fetch the duster.`;
     else if (spawned) msg = `Away ${fmtDur(el)}. ${spawned} new web${spawned > 1 ? 's have' : ' has'} been spun.`;
-    else if (!webs.length) msg = `Away ${fmtDur(el)}. The study remains immaculate.`;
+    else if (houseClean()) msg = `Away ${fmtDur(el)}. Everything remains immaculate.`;
     else msg = `Away ${fmtDur(el)}. Nothing new in the corners.`;
-    if (giant) msg += ' A giant web stretches across the wall!';
+    if (others.length) msg += ' ' + others.map(id => `${perRoom[id]} in ${roomLabel(id)}`).join(', ') + '.';
+    if (giants.length) msg += ` A giant web stretches across ${roomLabel(giants[0])}!`;
     if (golden) msg += golden > 1 ? ` ${golden} of them glint gold.` : ' One of them glints gold.';
     toast(msg);
   }
+}
+
+// ---------- moving between rooms, and unlocking new ones ----------
+let roomFade = 0;
+function switchRoom(id) {
+  if (id === curRoom() || !state.unlocked.includes(id) || ptr.down) return;
+  save();                                               // keeps the room you're leaving exactly as it is
+  state.room = id; webs = liveWebs(id); snagged = []; ghostWeb = null; roomFade = 1;
+  save(); renderRoomTabs();
+}
+function nextLockedRoom() { return ROOM_ORDER.find(id => !state.unlocked.includes(id)); }
+// A newly opened room has been shut up for years: lots of webs, most of them old and dusty.
+function unlockRoom(id) {
+  state.unlocked.push(id);
+  const rd = roomData(id); rd.webs = []; rd.carry = 0;
+  for (let i = 0; i < 16; i++) { const o = spawnWeb(id, false, true); if (o && Math.random() < .55) o.kind = 'dusty'; }
+  switchRoom(id);
+  celebrate(200, 300, ROOMS[id].name + '!');
+  toast(ROOMS[id].welcome || `${ROOMS[id].name} is yours.`);
 }

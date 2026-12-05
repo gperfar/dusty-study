@@ -13,10 +13,11 @@ When an item is done, tick its box and add a one-line note under it if anything 
 ## Where things stand (Dec 2026)
 
 - **Live at https://gperfar.github.io/dusty-study/** (GitHub Pages, from the public repo `gperfar/dusty-study`, branch `main`). Pushing to `main` updates it within a minute or two; installed copies pick up the update on their next launch.
-- **Files** (no build step): `index.html` is the page; `css/style.css` the styling; `js/` holds the game as plain scripts that load in order and share one scope: `core.js` (config, canvas), `webs.js` (web shapes and spots), `state.js` (shop catalogue, saving, spawning), `physics.js` (threads, sweeping, input), `audio.js` (sound, ambience, haptics), `sky.js` (time of day, weather, the view from the window), `room.js` (drawing the study), `render.js` (webs, tools, effects), `ui.js` (shop, settings, hints, save book), `main.js` (loop and start-up). `sw.js` gives offline play: **add any new file to its list and bump `VERSION`**. `manifest.webmanifest` and `icons/` make it installable. For local testing, run `python3 -m http.server 8000` in the project folder.
+- **Files** (no build step): `index.html` is the page; `css/style.css` the styling; `js/` holds the game as plain scripts that load in order and share one scope: `core.js` (config, canvas), `webs.js` (web shapes and spots), `state.js` (shop catalogue, saving, spawning), `physics.js` (threads, sweeping, input), `audio.js` (sound, ambience, haptics), `sky.js` (time of day, weather, the view from the window), `room.js` (drawing the study), `conservatory.js` (the conservatory: its web spots, drawing, light and decorations), `render.js` (webs, tools, effects), `ui.js` (shop, settings, hints, save book), `main.js` (loop and start-up). `sw.js` gives offline play: **add any new file to its list and bump `VERSION`**. `manifest.webmanifest` and `icons/` make it installable. For local testing, run `python3 -m http.server 8000` in the project folder.
 - **Save book** (bottom of the shop): copy a save code and load it on another phone or address.
 - **Settings** (gear, top right): sound effects, rain sounds, clock and candle ambience on/off, use my location for weather, and start over. Settings and first-time hints are stored per phone, separate from the save.
 - **Webs look alive:** dewdrops that twinkle, a sheen drifting across the threads, sparks on snaps, and webs that appear while you play are spun strand by strand.
+- **Rooms:** the house grows room by room. The Study is free; the Conservatory (a Victorian glasshouse whose glass walls and roof show the live sky) unlocks for 12,000 silk and opens neglected, full of dusty webs. Every unlocked room grows its own webs while you're away; tabs at the bottom switch rooms (with a count of webs waiting in each) and tease the next room. Each room has its own decorations. The daily bonus needs the whole house spotless.
 - **Daily rhythm:** the first spotless study each day gives +50 silk; a quiet streak ("· 3 days") shows next to the tidy percentage from 2 days on, and simply disappears if a day is missed. No penalties.
 - **Sky and weather:** dawn, day, dusk and night follow the phone's clock and blend smoothly; daylight brightens the room and the beam through the window changes colour. Weather (clear, a few clouds, overcast, rain, thunderstorms with lightning, snow on the sill, fog) and sunrise/sunset are **Rosario's real ones by default** (`HOME` in `js/sky.js`), from Open-Meteo (free, no account), refreshed every 30 minutes. **Use my location** in Settings switches to the phone's own weather (location rounded to ~10 km, sent only to Open-Meteo). Before any weather has loaded, the study falls back to its own "storybook" weather.
 - **Web variety:** golden webs (1 in 20, triple silk, +100 bonus), old dusty webs (first pass knocks the dust off, more of them after 2+ days away), and a giant web after 5+ days away (+150). Half-cleared webs are remembered exactly.
@@ -24,12 +25,12 @@ When an item is done, tick its box and add a one-line note under it if anything 
 - **Webs:** simulated threads that stretch and snap. One new web every 3 hours away, capped at 32 (so 4 days away fills the room). Saved on each phone (`localStorage`).
 - **Cleaning tool levels:** feather duster (holds 70) → ostrich plume (1,500) → lambswool (4,000) → Grand Duster (9,000) → brass hand vacuum (20,000) → Copper Steam Vacuum (45,000, holds 450). Vacuums pull loose threads toward the nozzle and swallow broken-off pieces, but anchored threads still need sweeping and the bag still fills, so a full room takes several trips.
 - **Shop:** 6 cleaning tool levels, 2 sweep-width upgrades (3,000 / 10,000), and 12 decorations from 400 to 20,000 (fern, tea, sconce, rubber plant, ivy, pressed flowers, gramophone, tartan throw, owl, chess set, a wall clock showing the real time, brass telescope), listed cheapest first. Owned decorations can be shown or hidden. About 170,000 silk for everything: a long-term goal measured in months.
-- **Testing buttons** at the bottom: +3 h, +1 day, +4 days, sky (cycles through every time of day and weather), +1000 silk, reset.
+- **Testing buttons** (hidden: tap the tidy counter 5 times quickly to show or hide them): +3 h, +1 day, +4 days, sky (cycles every time of day and weather), +1000 silk, reset.
 
 **Known gaps**
 - No haptics on iPhone (web pages can't vibrate there; see item 17).
 
-**Tuning numbers:** `SPAWN_MS` (time per new web) and `CLEAR_BONUS` in `js/core.js`; `MAX_WEBS` / `MAX_PER_SPOT`, `GOLD_CHANCE` / `DUSTY_CHANCE` / `GIANT_AFTER_MS`, and the `TOOLS` (prices, capacities, vacuum suction) and `DECOR` tables in `js/state.js`.
+**Tuning numbers:** each room's unlock `cost` and web cap `max` are in `ROOMS` (`js/webs.js` for the study, `js/conservatory.js` for the conservatory); `SPAWN_MS` (time per new web) and `CLEAR_BONUS` in `js/core.js`; `MAX_PER_SPOT`, `GOLD_CHANCE` / `DUSTY_CHANCE` / `GIANT_AFTER_MS`, and the `TOOLS` (prices, capacities, vacuum suction) and `DECOR` tables in `js/state.js`.
 
 **House rules**
 - No cats. Spiders stay off-screen unless she says otherwise.
@@ -52,9 +53,9 @@ Done Dec 2026: local repo on `main`, not pushed anywhere.
 
 ### [ ] 1. Tuning pass — S
 **Why:** the numbers are guesses. After a few days of real play you'll know whether webs come too fast, the duster fills too soon, or prices feel off.
-> **Prompt:** We've played The Dusty Study for a few days. Here's how it felt: _[webs too fast/slow, duster fills too fast/slow, threads too easy/hard to snap, shop too cheap/expensive]_. Tune `SPAWN_MS`, `MAX_WEBS`, rare web chances, tool capacities and vacuum suction, thread snap strength and shop prices to match, and move all tuning numbers into one clearly labelled config block at the top of the script.
+> **Prompt:** We've played The Dusty Study for a few days. Here's how it felt: _[webs too fast/slow, duster fills too fast/slow, threads too easy/hard to snap, shop too cheap/expensive]_. Tune `SPAWN_MS`, each room's web cap (`max`), rare web chances, tool capacities and vacuum suction, thread snap strength and shop prices to match, and move all tuning numbers into one clearly labelled config block at the top of the script.
 
-### [ ] 2. Hide the testing buttons — S
+### [x] 2. Hide the testing buttons — S
 **Why:** the +3 h / +1000 silk buttons make it too easy to cheat.
 > **Prompt:** Hide the testing buttons (+3 h, +1 day, +4 days, +1000 silk, reset) behind a secret gesture, for example long-pressing the "The Dusty Study" title or tapping the globe 5 times. Keep them working for us.
 
@@ -111,9 +112,20 @@ Done Dec 2026: audio uses the 'ambient' session on iPhone, so it follows the sil
 
 Done Dec 2026, extended with real weather: Rosario's by default, the phone's location if chosen (Open-Meteo), storybook weather as an offline fallback.
 
-### [ ] 13. A second room — L
-**Why:** a big goal to save silk for.
-> **Prompt:** Add a second room that can be bought with silk, in the same dark academia style (for example a library with a rolling ladder, a cluttered attic, or a Victorian greenhouse). Each room grows its own webs while you're away. Add a simple way to switch rooms and show which room needs attention.
+### [x] 13. A bigger house: the Conservatory — L
+Done Dec 2026: the room system (unlocking, per-room webs and decorations, room tabs) plus the Conservatory with 5 decorations (lemon tree, orchids, wicker armchair, string lights, stone fountain).
+
+**How to add a room:** make `js/<room>.js` (copy `conservatory.js`): its web spots (plus a giant web spot), an entry in `ROOMS` with name, `short`, `cost`, `max`, `teaser` and `welcome`, push it onto `ROOM_ORDER`, its decorations into `DECOR` with `room: '<id>'`, and `draw` / `decor` / `light` functions. Load it in `index.html` after `conservatory.js`, and add it to `sw.js` (bump `VERSION`).
+
+### [ ] 13b. The Library — L
+**Why:** the next big goal after the Conservatory.
+> **Prompt:** Add the Library as the next room (after the Conservatory), following the "how to add a room" notes in ROADMAP.md item 13. Two storeys of bookshelves with a gallery and a rolling ladder, a fireplace with a real fire, a reading armchair, a tall arched window showing the live sky. Unlock cost around 30,000. Around 20 web spots that make sense in the room (shelf corners, ladder rungs, the mantelpiece, the gallery railing) plus a giant web. Five library decorations, dark academia style, no cats.
+
+### [ ] 13c. The Attic — L
+> **Prompt:** Add the Attic as the next room after the Library, following the "how to add a room" notes in ROADMAP.md item 13. Sloping beams, a round window showing the live sky, old trunks, a dress form, stacked paintings, a rocking chair under a dust sheet. It's the dustiest room: more dusty webs and a higher web cap. Unlock cost around 60,000. Five attic decorations (cosy finds, no cats).
+
+### [ ] 13d. The Observatory — L
+> **Prompt:** Add the Observatory as the final room, following the "how to add a room" notes in ROADMAP.md item 13. A domed room with an opening slit showing the live sky (stars at night, weather), a great brass telescope, star charts, an orrery. Unlock cost around 100,000. Five observatory decorations.
 
 ---
 

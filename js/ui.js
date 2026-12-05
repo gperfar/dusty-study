@@ -22,10 +22,16 @@ function renderShop() {
     return next ? itemRow(`${t.label} · level ${k + 2} of ${t.tiers.length}`, next.name, next.desc, 'tool:' + id, next.cost)
       : itemRow(`${t.label} · level ${k + 1} of ${t.tiers.length}`, t.tiers[k].name, 'The finest there is.', '', 0, 'Owned');
   }).join('');
-  document.getElementById('decorList').innerHTML = DECOR.slice().sort((a, b) => a.cost - b.cost).map(d =>   // cheapest first
+  // the next room to open up (only one is offered at a time)
+  const next = nextLockedRoom();
+  document.getElementById('roomList').innerHTML = next ? '<h3>A bigger house</h3>' +
+    itemRow('Next room', ROOMS[next].name, ROOMS[next].teaser, 'room:' + next, ROOMS[next].cost) : '';
+  // decorations, grouped by room, cheapest first
+  document.getElementById('decorList').innerHTML = state.unlocked.map(room =>
+    `<h3>For ${roomLabel(room)}</h3>` + DECOR.filter(d => (d.room || 'study') === room).sort((a, b) => a.cost - b.cost).map(d =>
     !hasDecor(d.id) ? itemRow('', d.name, d.desc, 'decor:' + d.id, d.cost, '')
       : `<div class="item"><div class="info"><div class="name">${d.name}</div><div class="desc">${d.desc}</div></div>` +
-        `<button class="buy ${showsDecor(d.id) ? 'on' : 'use'}" data-show="${d.id}" aria-pressed="${showsDecor(d.id)}">${showsDecor(d.id) ? 'Shown' : 'Hidden'}</button></div>`).join('');
+        `<button class="buy ${showsDecor(d.id) ? 'on' : 'use'}" data-show="${d.id}" aria-pressed="${showsDecor(d.id)}">${showsDecor(d.id) ? 'Shown' : 'Hidden'}</button></div>`).join('')).join('');
 }
 function openShop() { if (ptr.down) return; document.querySelector('#silk .cta').classList.remove('nudge'); renderShop(); shopEl.classList.add('open'); shopEl.setAttribute('aria-hidden', 'false'); }
 function closeShop() { shopEl.classList.remove('open'); shopEl.setAttribute('aria-hidden', 'true'); }
@@ -38,15 +44,17 @@ function celebrate(x, y, text) {
 }
 function buy(key, btn) {
   const [kind, id] = key.split(':');
-  const item = kind === 'tool' ? TOOLS[id].tiers[tier(id) + 1] : DECOR.find(d => d.id === id);
-  if (!item || (kind === 'decor' && hasDecor(id))) return;
+  const item = kind === 'tool' ? TOOLS[id].tiers[tier(id) + 1] : kind === 'room' ? ROOMS[id] : DECOR.find(d => d.id === id);
+  if (!item || (kind === 'decor' && hasDecor(id)) || (kind === 'room' && (state.unlocked.includes(id) || id !== nextLockedRoom()))) return;
   if (silk < item.cost) {
     btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake');
     btn.textContent = `${item.cost - silk} short`; setTimeout(renderShop, 1100); return;
   }
   silk -= item.cost; audio(); chime();
   if (kind === 'tool') { state.tools[id] = tier(id) + 1; if (id === 'capacity') state.equipped = state.tools[id]; save(); renderShop(); toast(`${item.name} acquired. ${item.desc}`); return; }
+  if (kind === 'room') { save(); closeShop(); unlockRoom(id); return; }
   state.decor[id] = true; save(); closeShop();
+  switchRoom(item.room || 'study');                     // show it where it lives
   celebrate(item.at[0], item.at[1], item.name + '!');
 }
 document.getElementById('silk').addEventListener('click', openShop);
@@ -115,7 +123,8 @@ const HINTS_KEY = 'dusty-hints-v1';
 const hints = (() => { try { return JSON.parse(localStorage.getItem(HINTS_KEY)) || {}; } catch (e) { return {}; } })();
 function seenHint(k) { if (hints[k]) return; hints[k] = true; try { localStorage.setItem(HINTS_KEY, JSON.stringify(hints)); } catch (e) {} }
 function cheapestPrice() {
-  const prices = DECOR.filter(d => !hasDecor(d.id)).map(d => d.cost);
+  const prices = DECOR.filter(d => !hasDecor(d.id) && state.unlocked.includes(d.room || 'study')).map(d => d.cost);
+  const next = nextLockedRoom(); if (next) prices.push(ROOMS[next].cost);
   for (const id in TOOLS) { const n = TOOLS[id].tiers[tier(id) + 1]; if (n) prices.push(n.cost); }
   return prices.length ? Math.min(...prices) : Infinity;
 }
@@ -162,7 +171,7 @@ function parseCode(code) {
   if (!code.startsWith(SAVE_PREFIX)) return null;
   try {
     const o = JSON.parse(decodeURIComponent(escape(atob(code.slice(SAVE_PREFIX.length)))));
-    return o && o.v === 1 && Array.isArray(o.webs) && typeof o.lastTick === 'number' ? o : null;
+    return o && o.v === 1 && (Array.isArray(o.webs) || (o.rooms && typeof o.rooms === 'object')) && typeof o.lastTick === 'number' ? o : null;
   } catch (e) { return null; }
 }
 const saveMsg = document.getElementById('saveMsg');
@@ -198,4 +207,32 @@ let skyTest = -1;
 document.getElementById('skyBtn').addEventListener('click', () => {
   skyTest = (skyTest + 1) % SKY_TESTS.length; SKY.override = SKY_TESTS[skyTest]; updateSky();
   toast(SKY.override ? `Testing the sky: ${SKY.phase}, ${WEATHER_LABEL[SKY.weather]}` : 'Sky back to automatic');
+});
+
+// ---------- room tabs ----------
+// One tab per room you own (with a count of webs waiting elsewhere), plus a teaser for the next room.
+const roomsEl = document.getElementById('rooms');
+function renderRoomTabs() {
+  const cur = curRoom(), next = nextLockedRoom();
+  roomsEl.innerHTML = state.unlocked.map(id => {
+    const n = webCount(id);
+    return `<button class="roomtab${id === cur ? ' active' : ''}" data-room="${id}" aria-pressed="${id === cur}">${ROOMS[id].short}` +
+      (n && id !== cur ? `<span class="badge" aria-label="${n} webs">${n}</span>` : '') + '</button>';
+  }).join('') + (next ? `<button class="roomtab locked" data-unlock="${next}">+ ${ROOMS[next].short}</button>` : '');
+  document.getElementById('title').textContent = ROOMS[cur].name;
+}
+roomsEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-room]'); if (b) return switchRoom(b.dataset.room);
+  if (e.target.closest('[data-unlock]')) { openShop(); document.querySelector('#shop .ledger').scrollTop = 0; }
+});
+
+// ---------- testing buttons: hidden unless the tidy counter is tapped 5 times quickly ----------
+const devEl = document.getElementById('dev');
+let devTaps = [];
+devEl.hidden = localStorage.getItem('dusty-dev') !== '1';
+document.getElementById('tidyPill').addEventListener('click', () => {
+  const now = Date.now(); devTaps = devTaps.filter(t => now - t < 2500); devTaps.push(now);
+  if (devTaps.length < 5) return;
+  devTaps = []; devEl.hidden = !devEl.hidden; localStorage.setItem('dusty-dev', devEl.hidden ? '0' : '1');
+  toast(devEl.hidden ? 'Testing buttons hidden.' : 'Testing buttons shown.');
 });

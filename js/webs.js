@@ -4,10 +4,10 @@
 
 // ---------- webs ----------
 class Web {
-  constructor(spot, seed) {
-    this.spot = spot; this.seed = seed;
+  constructor(spot, seed, room = curRoom()) {
+    this.spot = spot; this.seed = seed; this.room = room;
     this.P = []; this.L = []; this.alpha = 0; this.touched = false; this.dirty = false;
-    SPOTS[spot](this, rng(seed));
+    ROOMS[room].spots[spot](this, rng(seed));
     this.total = this.alive = this.L.length;
     this.build = 1;                                     // < 1 while the web is being spun in front of you
     const R = rng(seed + 977);                          // dewdrops on some of the free threads
@@ -160,3 +160,11 @@ const SPOTS = [
 const GIANT_SPOT = SPOTS.length;
 SPOTS.push(orb(132, 46, 352, 322, [22, 4], [13, 3]));
 
+
+// ---------- rooms ----------
+// Each room brings its own web spots, a cap, and (attached later, in its drawing file) how it's drawn.
+// Rooms are unlocked in this order; the first is free.
+const ROOMS = {
+  study: { id: 'study', name: 'The Study', short: 'Study', cost: 0, spots: SPOTS, giant: GIANT_SPOT, max: 32 },
+};
+const ROOM_ORDER = ['study'];
