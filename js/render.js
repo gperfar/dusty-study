@@ -157,6 +157,8 @@ function drawFx() {
   ctx.globalAlpha = 1;
 }
 
+// Big numbers are shortened in the top bar (the shop shows the full amount): 9,850 / 12.5k / 298k / 1.2M.
+const fmtSilk = n => n < 10000 ? String(n) : n < 1e6 ? (n / 1000).toFixed(n < 1e5 ? 1 : 0).replace(/\.0$/, '') + 'k' : (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
 const silkEl = document.getElementById('silkN'), cleanEl = document.getElementById('clean'), streakEl = document.getElementById('streak');
 let lastHud = '';
 function draw() {
@@ -178,6 +180,6 @@ function draw() {
   drawDuster();
   const clean = Math.max(0, Math.round(100 * (1 - webs.reduce((a, w) => a + w.alive / w.total, 0) / R.max)));
   const hud = silk + '|' + clean + '|' + streakText() + '|' + curRoom() + '|' + state.unlocked.map(webCount).join();
-  if (hud !== lastHud) { lastHud = hud; silkEl.textContent = silk; cleanEl.textContent = clean + '% tidy'; streakEl.textContent = streakText(); checkShopHint(); renderRoomTabs(); }
+  if (hud !== lastHud) { lastHud = hud; silkEl.textContent = fmtSilk(silk); cleanEl.textContent = clean + '% tidy'; streakEl.textContent = streakText(); checkShopHint(); renderRoomTabs(); }
   drawGhostHand();
 }

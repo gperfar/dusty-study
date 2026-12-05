@@ -104,7 +104,8 @@ function spawnWeb(room = curRoom(), spin, old) {
   const least = Math.min(...pool.map(i => count[i])); if (least >= MAX_PER_SPOT) return null;
   const pick = pool.filter(i => count[i] === least), spot = pick[Math.floor(Math.random() * pick.length)];
   const seed = Math.floor(Math.random() * 2 ** 31), roll = Math.random();
-  const kind = roll < GOLD_CHANCE ? 'gold' : roll < GOLD_CHANCE + (old ? DUSTY_CHANCE_OLD : DUSTY_CHANCE) ? 'dusty' : undefined;
+  const dusty = Math.max(R.dusty || 0, old ? DUSTY_CHANCE_OLD : DUSTY_CHANCE);   // some rooms (the attic) are dustier
+  const kind = roll < GOLD_CHANCE ? 'gold' : roll < GOLD_CHANCE + dusty ? 'dusty' : undefined;
   const spider = maybeSpider(room, kind);                // now and then, a little spider comes with it
   if (!live) { const o = { spot, seed }; if (kind) o.kind = kind; if (spider) o.spider = spider; list.push(o); return o; }
   const w = new Web(spot, seed, room); w.kind = kind; if (spider) attachSpider(w, spider);
