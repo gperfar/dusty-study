@@ -1,0 +1,136 @@
+# The Dusty Study — Roadmap
+
+A cozy phone game: cobwebs grow in a candlelit study while you're away, and you sweep them away a few times a day. Clearing earns **silk**, which buys tools and decorations.
+
+## How to use this doc
+
+Pick one item (or two small ones), copy its **Prompt** into a new message, and play the result before moving on. Items are roughly in the order I'd do them. **Size:** S = one short session, M = a longer one, L = several steps.
+
+When an item is done, tick its box and add a one-line note under it if anything changed from the plan.
+
+---
+
+## Where things stand (Dec 2026)
+
+- **One file:** `index.html` (HTML + CSS + JS, no build step). Served from the Mac with `python3 -m http.server 8000` and played on phones over Wi-Fi.
+- **Room:** dark academia study with a bookcase, writing desk and chair, gothic window, banker's lamp and candles. Webs can grow in 13 spots.
+- **Webs:** simulated threads that stretch and snap. One new web every 3 hours away, capped at 13. Saved on each phone (`localStorage`).
+- **Duster:** holds 70 bits of web (more with upgrades), then has to be shaken out by lifting your finger.
+- **Shop:** 3 duster upgrades, 2 sweep-width upgrades, 6 decorations (fern, tea, sconce, rubber plant, gramophone, owl). About 14,000 silk for everything.
+- **Testing buttons** at the bottom: +3 h, +1 day, +4 days, +1000 silk, reset.
+
+**Known gaps**
+- The game only works while the Mac is running the server and the phone is on home Wi-Fi.
+- A half-cleared web comes back whole after you close the game.
+- No haptics on iPhone (web pages can't vibrate there; see item 17).
+- The project isn't in git yet, so there's no undo history.
+
+**Tuning numbers** live near the top of the `<script>` in `index.html`: `SPAWN_MS` (time per new web), `CLEAR_BONUS`, plus the `TOOLS` and `DECOR` tables (prices and capacities).
+
+**House rules**
+- No cats. Spiders stay off-screen unless she says otherwise.
+- Keep the dark academia look: warm candlelight, dark wood, deep greens and reds, serif type.
+
+---
+
+## Phase 0 — Safety net
+
+### [ ] 0. Put the project in git — S
+**Why:** every later change becomes easy to review and undo.
+> **Prompt:** Initialize a git repository for this project, add a sensible `.gitignore`, and make a first commit of the current game and roadmap. Don't push anywhere yet.
+
+---
+
+## Phase 1 — Polish what's there
+
+### [ ] 1. Tuning pass — S
+**Why:** the numbers are guesses. After a few days of real play you'll know whether webs come too fast, the duster fills too soon, or prices feel off.
+> **Prompt:** We've played The Dusty Study for a few days. Here's how it felt: _[webs too fast/slow, duster fills too fast/slow, threads too easy/hard to snap, shop too cheap/expensive]_. Tune `SPAWN_MS`, duster capacity, thread snap strength and shop prices to match, and move all tuning numbers into one clearly labelled config block at the top of the script.
+
+### [ ] 2. Hide the testing buttons — S
+**Why:** the +3 h / +1000 silk buttons make it too easy to cheat.
+> **Prompt:** Hide the testing buttons (+3 h, +1 day, +4 days, +1000 silk, reset) behind a secret gesture, for example long-pressing the "The Dusty Study" title or tapping the globe 5 times. Keep them working for us.
+
+### [ ] 3. Sound and settings — M
+**Why:** the snaps are synthesized blips. Richer sound sells the coziness, and some people will want silence.
+> **Prompt:** Improve the sound of The Dusty Study: softer, silkier thread snaps with variation, a gentle dusty whoosh when shaking out the duster, and optional quiet ambience (rain on the window, a ticking clock, the candle crackling). Add a small settings button with sound on/off, ambience on/off, and "reset progress" with a confirmation. Keep it in the dark academia style.
+
+### [ ] 4. First-time hints — S
+**Why:** a new player doesn't know to press and swipe, or that the duster must be shaken out.
+> **Prompt:** Add gentle first-time hints: on the very first visit, a ghostly hand shows the swipe gesture over a web; the first time the duster fills, explain "lift your finger to shake it out"; the first time silk reaches the cheapest shop price, nudge toward the shop. Each hint shows once and is remembered.
+
+### [ ] 5. Prettier webs — M
+**Why:** the webs are the star of the game.
+> **Prompt:** Make the webs more beautiful: tiny dewdrops that catch the candlelight, a faint shimmer as threads sway, a small spark when a thread snaps, and when a new web appears while the game is open, animate it being spun strand by strand instead of fading in. Keep performance smooth on a phone.
+
+---
+
+## Phase 2 — Deeper game loop
+
+### [ ] 6. Split the code into files — M
+**Why:** `index.html` is past 1,000 lines. Splitting it now makes everything after this easier and safer.
+> **Prompt:** Split `index.html` into a few plain JavaScript modules (physics, webs and spots, room drawing, decorations, shop, audio, save data) plus a CSS file, without changing any behaviour. No build tools unless really needed; it must still run with `python3 -m http.server`.
+
+### [ ] 7. Remember half-cleared webs — S
+**Why:** coming back to find a half-swept web whole again feels unfair.
+> **Prompt:** Save the state of partially cleared webs, so that closing and reopening the game shows them as they were left (broken threads stay broken) instead of whole again.
+
+### [ ] 8. Web variety and rare webs — M
+**Why:** surprises make the 2–3 visits a day worth it.
+> **Prompt:** Add web variety: an occasional rare golden web worth lots of silk, old dusty webs that need two passes, and after a long absence (5+ days) one giant web across a big part of the room. Make rare webs feel special when found (a glint, a sound, a toast).
+
+### [ ] 9. Daily rhythm and streaks — S
+**Why:** rewards the "open it a couple of times a day" habit.
+> **Prompt:** Add a gentle daily rhythm: a small "morning tidy" bonus for the first full clean of each day, and a tidy streak (days in a row with at least one full clean) shown subtly in the HUD. No punishment for missing a day; the streak just quietly restarts.
+
+### [ ] 10. Cozier room, richer harvest — S
+**Why:** gives decorations a purpose beyond looks.
+> **Prompt:** Make decorations matter: each decoration adds a little "coziness", and coziness gives a small bonus to silk per web. Show the coziness level in the shop. Optionally, the cozier the room, the slightly more often webs appear, so it stays a fair trade.
+
+### [ ] 11. More decorations, and rearranging — M
+**Why:** more things to save up for, and her own touch on the room.
+> **Prompt:** Add 6 more dark academia decorations to the shop (for example a candelabra, a stack of letters with a wax seal, a chess set, a pressed-flower frame, a velvet armchair throw, a brass telescope), with prices that extend the progression. Let decorations be shown or hidden from the shop so the room can be customized. No cats.
+
+---
+
+## Phase 3 — More places to tidy
+
+### [ ] 12. Day and night — M
+**Why:** the room changes with the real clock, so every visit looks a little different.
+> **Prompt:** Make the study follow the real time of day: soft morning sun through the window, warm afternoon light, candlelit dusk, and the current moonlit night. Blend smoothly between them, and keep the webs readable in every lighting.
+
+### [ ] 13. A second room — L
+**Why:** a big goal to save silk for.
+> **Prompt:** Add a second room that can be bought with silk, in the same dark academia style (for example a library with a rolling ladder, a cluttered attic, or a Victorian greenhouse). Each room grows its own webs while you're away. Add a simple way to switch rooms and show which room needs attention.
+
+---
+
+## Phase 4 — Ship it to the phones properly
+
+### [ ] 14. Install it like an app (PWA) — M
+**Why:** right now the game needs the Mac running and home Wi-Fi.
+> **Prompt:** Turn The Dusty Study into a proper installable web app: app manifest, home-screen icon in the dark academia style, a service worker so it works offline, and full-screen on iPhone. Then help me host it for free (for example GitHub Pages) so it works anywhere.
+
+Note: moving to a new web address starts with fresh save data, so do this before you've built up much progress, or ask for a save export/import step.
+
+### [ ] 15. Back up and move save data — S
+**Why:** protects progress when switching phones or hosting.
+> **Prompt:** Add an export/import option for save data (for example a code to copy or a file), so progress can be moved between phones or web addresses.
+
+### [ ] 16. Gentle reminders — M (needs 14 or 17)
+**Why:** "the spiders have been busy" pulls you back without nagging.
+> **Prompt:** Add optional, gentle notifications: at most one or two a day, sent only when a fair number of webs have grown, with dark academia phrasing. Easy to turn off.
+
+### [ ] 17. Real iPhone app with haptics — L
+**Why:** the only way to get a buzz on every thread snap on iPhone, plus reliable notifications.
+> **Prompt:** Package The Dusty Study as a native iPhone app using Capacitor, with real haptic feedback on every thread snap and when the duster fills. Walk me through installing it on our two iPhones from this Mac.
+
+Note: installing on your own phones is free but has to be redone every 7 days. TestFlight or the App Store needs an Apple Developer account ($99/year).
+
+---
+
+## Someday / maybe
+- **Shared household:** both phones tend the same study, and either person's cleaning counts.
+- **Seasonal touches:** autumn leaves at the window, snow, a small holiday garland.
+- **Collection book:** a leather journal that records rare webs found and decorations owned.
+- **Gentle music** from the gramophone when it's owned, with a toggle.
