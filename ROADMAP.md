@@ -15,6 +15,8 @@ When an item is done, tick its box and add a one-line note under it if anything 
 - **Live at https://gperfar.github.io/dusty-study/** (GitHub Pages, from the public repo `gperfar/dusty-study`, branch `main`). Pushing to `main` updates it within a minute or two; installed copies pick up the update on their next launch.
 - **Files:** `index.html` holds the game (HTML + CSS + JS, no build step); `sw.js` gives offline play; `manifest.webmanifest` and `icons/` make it installable. For local testing, run `python3 -m http.server 8000` in the project folder.
 - **Save book** (bottom of the shop): copy a save code and load it on another phone or address.
+- **Settings** (gear, top right): sound effects, rain, clock and candle ambience on/off, and start over. Settings and first-time hints are stored per phone, separate from the save.
+- **Webs look alive:** dewdrops that twinkle, a sheen drifting across the threads, sparks on snaps, and webs that appear while you play are spun strand by strand.
 - **Room:** dark academia study with a bookcase, writing desk and chair, gothic window, banker's lamp and candles. Webs can grow in 22 spots, and a spot can hold a second web once every spot has one.
 - **Webs:** simulated threads that stretch and snap. One new web every 3 hours away, capped at 32 (so 4 days away fills the room). Saved on each phone (`localStorage`).
 - **Cleaning tool levels:** feather duster (holds 70) → ostrich plume (1,500) → lambswool (4,000) → Grand Duster (9,000) → brass hand vacuum (20,000) → Copper Steam Vacuum (45,000, holds 450). Vacuums pull loose threads toward the nozzle and swallow broken-off pieces, but anchored threads still need sweeping and the bag still fills, so a full room takes several trips.
@@ -53,15 +55,17 @@ Done Dec 2026: local repo on `main`, not pushed anywhere.
 **Why:** the +3 h / +1000 silk buttons make it too easy to cheat.
 > **Prompt:** Hide the testing buttons (+3 h, +1 day, +4 days, +1000 silk, reset) behind a secret gesture, for example long-pressing the "The Dusty Study" title or tapping the globe 5 times. Keep them working for us.
 
-### [ ] 3. Sound and settings — M
+### [x] 3. Sound and settings — M
 **Why:** the snaps are synthesized blips. Richer sound sells the coziness, and some people will want silence.
 > **Prompt:** Improve the sound of The Dusty Study: softer, silkier thread snaps with variation, a gentle dusty whoosh when shaking out the duster, and optional quiet ambience (rain on the window, a ticking clock, the candle crackling). Add a small settings button with sound on/off, ambience on/off, and "reset progress" with a confirmation. Keep it in the dark academia style.
 
-### [ ] 4. First-time hints — S
+Done Dec 2026: audio uses the 'ambient' session on iPhone, so it follows the silent switch and doesn't interrupt music.
+
+### [x] 4. First-time hints — S
 **Why:** a new player doesn't know to press and swipe, or that the duster must be shaken out.
 > **Prompt:** Add gentle first-time hints: on the very first visit, a ghostly hand shows the swipe gesture over a web; the first time the duster fills, explain "lift your finger to shake it out"; the first time silk reaches the cheapest shop price, nudge toward the shop. Each hint shows once and is remembered.
 
-### [ ] 5. Prettier webs — M
+### [x] 5. Prettier webs — M
 **Why:** the webs are the star of the game.
 > **Prompt:** Make the webs more beautiful: tiny dewdrops that catch the candlelight, a faint shimmer as threads sway, a small spark when a thread snaps, and when a new web appears while the game is open, animate it being spun strand by strand instead of fading in. Keep performance smooth on a phone.
 

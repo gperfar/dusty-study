@@ -38,14 +38,19 @@
   .pill.btn{pointer-events:auto;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:7px}
   .cta{background:#2a1c14;color:#e8c77a;border-radius:2px;font-size:14px;padding:1px 7px 2px;font-style:italic}
   @media (max-width:430px){#title{display:none}}
-  #shop{position:fixed;inset:0;z-index:10;background:rgba(8,5,4,.62);display:flex;align-items:flex-end;justify-content:center;
+  .sheet{position:fixed;inset:0;z-index:10;background:rgba(8,5,4,.62);display:flex;align-items:flex-end;justify-content:center;
     opacity:0;pointer-events:none;transition:opacity .25s}
-  #shop.open{opacity:1;pointer-events:auto}
+  .sheet.open{opacity:1;pointer-events:auto}
   .ledger{width:min(100%,440px);max-height:84vh;overflow:auto;box-sizing:border-box;background:#efe3c8;color:#2a1c14;
     border-radius:6px 6px 0 0;padding:18px 20px calc(env(safe-area-inset-bottom) + 18px);
     box-shadow:0 -10px 30px rgba(0,0,0,.5),inset 0 0 0 1px #b8914f,inset 0 0 0 5px #efe3c8,inset 0 0 0 6px rgba(184,145,79,.5);
     transform:translateY(30px);transition:transform .25s}
-  #shop.open .ledger{transform:none}
+  .sheet.open .ledger{transform:none}
+  .hudR{display:flex;gap:8px;align-items:center}
+  .gear{padding:4px 10px 5px;font-size:20px;line-height:1}
+  .buy.on{background:#2f4a3a;border-color:#2f4a3a;color:#efe3c8}
+  .cta.nudge{animation:nudge 1.6s ease-in-out infinite}
+  @keyframes nudge{0%,100%{box-shadow:0 0 0 0 rgba(232,199,122,0)}50%{box-shadow:0 0 0 5px rgba(232,199,122,.55)}}
   .ledger header{display:flex;justify-content:space-between;align-items:baseline}
   .ledger h2{margin:0;font-size:27px;font-style:italic;font-weight:600}
   .close{font:inherit;font-size:17px;background:none;border:0;color:#7a5236;cursor:pointer;padding:4px}
@@ -72,9 +77,17 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="hud"><button class="pill btn" id="silk"><span><span id="silkN">0</span> silk</span><span class="cta">Shop</span></button><div id="title">The Dusty Study</div><div class="pill" id="clean">100% tidy</div></div>
+<div id="hud"><button class="pill btn" id="silk"><span><span id="silkN">0</span> silk</span><span class="cta">Shop</span></button><div id="title">The Dusty Study</div><div class="hudR"><div class="pill" id="clean">100% tidy</div><button class="pill btn gear" id="gear" aria-label="Settings">&#9881;&#xFE0E;</button></div></div>
 <div id="toast"></div>
-<div id="shop" aria-hidden="true"><div class="ledger" role="dialog" aria-label="The Curiosity Shop">
+<div id="settings" class="sheet" aria-hidden="true"><div class="ledger" role="dialog" aria-label="Settings">
+  <header><h2>Settings</h2><button class="close" id="closeSettings">Close</button></header>
+  <h3>Sound</h3><div id="soundList"></div>
+  <p class="note">Sound follows your phone's silent switch, and plays alongside your music.</p>
+  <h3>Progress</h3>
+  <div class="item"><div class="info"><div class="name">Start over</div><div class="desc">Clears silk, tools and decorations on this phone.</div></div>
+    <button class="buy use" id="startOver">Start over</button></div>
+</div></div>
+<div id="shop" class="sheet" aria-hidden="true"><div class="ledger" role="dialog" aria-label="The Curiosity Shop">
   <header><h2>The Curiosity Shop</h2><button class="close" id="closeShop">Close</button></header>
   <p class="purse">You have <b id="purse">0</b> silk to spend.</p>
   <h3>Your cleaning tools</h3><div id="ownedTools"></div>
@@ -130,6 +143,9 @@ class Web {
     this.P = []; this.L = []; this.alpha = 0; this.touched = false; this.dirty = false;
     SPOTS[spot](this, rng(seed));
     this.total = this.alive = this.L.length;
+    this.build = 1;                                     // < 1 while the web is being spun in front of you
+    const R = rng(seed + 977);                          // dewdrops on some of the free threads
+    for (const q of this.P) if (!q.pin && !q.blob && R() < .17) { q.dew = .8 + R() * .9; q.ph = R() * 6.3; }
   }
   p(x, y, pin) {
     const q = { x, y, px: x, py: y, pin: !!pin, snag: false, ox: 0, oy: 0, fall: false, a: 1, dead: false, adj: [], blob: false };
@@ -315,12 +331,14 @@ function save() {
 }
 // Empty spots fill first; once every spot has a web, a second web can grow over the first.
 const MAX_WEBS = 32, MAX_PER_SPOT = 2;
-function spawnWeb() {
+function spawnWeb(spin) {
   if (webs.length >= MAX_WEBS) return false;
   const count = SPOTS.map(() => 0); for (const w of webs) count[w.spot]++;
   const least = Math.min(...count); if (least >= MAX_PER_SPOT) return false;
   const pick = SPOTS.map((_, i) => i).filter(i => count[i] === least);
-  webs.push(new Web(pick[Math.floor(Math.random() * pick.length)], Math.floor(Math.random() * 2 ** 31)));
+  const w = new Web(pick[Math.floor(Math.random() * pick.length)], Math.floor(Math.random() * 2 ** 31));
+  if (spin) { w.build = 0; w.alpha = 1; }
+  webs.push(w);
   return true;
 }
 function fmtDur(ms) {
@@ -334,7 +352,7 @@ function tick(show) {
   state.lastTick = now; state.carry += el;
   const n = Math.floor(state.carry / SPAWN_MS); state.carry -= n * SPAWN_MS;
   let spawned = 0;
-  for (let i = 0; i < n; i++) { if (spawnWeb()) spawned++; else { state.carry = 0; break; } }
+  for (let i = 0; i < n; i++) { if (spawnWeb(!show)) spawned++; else { state.carry = 0; break; } }
   save();
   if (show && el > 20 * 60e3) {
     let msg;
@@ -378,6 +396,7 @@ function step() {
   suck();
   for (const w of webs) {
     if (w.alpha < 1) w.alpha = Math.min(1, w.alpha + 0.015);
+    if (w.build < 1) w.build = Math.min(1, w.build + 1 / 260);
     for (const q of w.P) {
       if (q.dead) continue;
       if (q.snag) {
@@ -396,7 +415,7 @@ function step() {
         if (!s.alive) continue;
         const a = s.a, b = s.b, dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
         if (d <= s.r) continue;                          // threads only resist stretching
-        if (d > s.r * s.br + 4) { kill(w, s); snap(); continue; }
+        if (d > s.r * s.br + 4) { kill(w, s); snap(); spark((a.x + b.x) / 2, (a.y + b.y) / 2); continue; }
         const fa = (a.pin || a.snag) ? 0 : 1, fb = (b.pin || b.snag) ? 0 : 1;
         if (!fa && !fb) continue;
         const k = (d - s.r) / d / (fa + fb);
@@ -438,7 +457,7 @@ let fullWarned = false;
 function grab(w, q, x, y) {
   if (q.snag || q.dead || q.fall || snagged.length >= cap()) return;
   q.snag = true; q.pin = false; q.ox = q.x - x; q.oy = q.y - y;
-  snagged.push(q); w.touched = true; w.dirty = true;
+  snagged.push(q); w.touched = true; w.dirty = true; seenHint('swipe');
 }
 function sweep(x0, y0, x1, y1) {
   for (const w of webs) {
@@ -461,6 +480,7 @@ function sweep(x0, y0, x1, y1) {
 function warnFull(x, y) {
   if (snagged.length < cap() || fullWarned) return;
   fullWarned = true; thud(); buzz(35, true);
+  if (!hints.full) { seenHint('full'); toast(vacuum() ? 'The bag is full. Lift your finger to empty it, then carry on.' : 'Your duster is full. Lift your finger to shake it out, then keep sweeping.'); }
   floaters.push({ x, y: y - 34, text: vacuum() ? 'Bag full! Lift to empty' : 'Duster full! Lift to shake out', life: 1.3 });
 }
 // Vacuums draw loose threads toward the nozzle and swallow a few bits per frame.
@@ -549,10 +569,72 @@ function flushHaptic() {
   hapticPending = false; lastBuzz = t; iosSwitch.click();
 }
 
+// ---------- settings (kept per phone, separate from the save) ----------
+const SETTINGS_KEY = 'dusty-settings-v1';
+const settings = Object.assign({ sfx: true, rain: true, clock: true, candle: true },
+  (() => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch (e) { return {}; } })());
+function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {} }
+
 // ---------- sound ----------
-let AC = null, lastSnap = 0, hum = null;
+let AC = null, lastSnap = 0, hum = null, NOISE = null;
+function audio() {
+  try {
+    // 'ambient' follows the silent switch and mixes with music or podcasts instead of stopping them.
+    if (navigator.audioSession && navigator.audioSession.type !== 'ambient') navigator.audioSession.type = 'ambient';
+    if (!AC) {
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      NOISE = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
+      const d = NOISE.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (AC.state === 'suspended') AC.resume();
+    ambApply();
+  } catch (e) {}
+}
+// A short burst of filtered noise: the building block for snaps, ticks, drips and crackles.
+function burst(freq, q, gain, dur, type = 'bandpass', when = 0) {
+  const t = AC.currentTime + when, src = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  src.buffer = NOISE; f.type = type; f.frequency.value = freq; f.Q.value = q;
+  g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  src.connect(f).connect(g).connect(AC.destination); src.start(t, Math.random() * 1.5, dur + .02);
+}
+function snap() {
+  const now = performance.now();
+  buzz(15);
+  if (!AC || !settings.sfx || now - lastSnap < 28) return; lastSnap = now;
+  // a soft silky "tik": bright filtered noise plus a faint high pluck, different every time
+  burst(2600 + Math.random() * 2600, 6 + Math.random() * 6, .05 + Math.random() * .03, .035 + Math.random() * .03);
+  const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(), f = 1800 + Math.random() * 1600;
+  o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .7, t + .07);
+  g.gain.setValueAtTime(.012, t); g.gain.exponentialRampToValueAtTime(.0001, t + .08);
+  o.connect(g).connect(AC.destination); o.start(t); o.stop(t + .09);
+}
+function whoosh() {
+  if (!AC || !settings.sfx) return;
+  const t = AC.currentTime, len = .38, src = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  src.buffer = NOISE; f.type = 'bandpass'; f.Q.value = 1.2;
+  f.frequency.setValueAtTime(500, t); f.frequency.exponentialRampToValueAtTime(1700, t + len * .6); f.frequency.exponentialRampToValueAtTime(900, t + len);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.09, t + .06); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+  src.connect(f).connect(g).connect(AC.destination); src.start(t, Math.random(), len + .05);
+  for (let i = 0; i < 3; i++) burst(1200 + Math.random() * 900, 3, .02, .05, 'bandpass', .05 + i * .07);   // little dusty puffs
+}
+function chime() {
+  if (!AC || !settings.sfx) return;
+  [784, 988, 1319].forEach((fr, i) => {
+    const t = AC.currentTime + i * .09, o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'sine'; o.frequency.value = fr;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.07, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .6);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + .65);
+  });
+}
+function thud() {
+  if (!AC || !settings.sfx) return;
+  const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(70, t + .15);
+  g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.0001, t + .2);
+  o.connect(g).connect(AC.destination); o.start(t); o.stop(t + .22);
+}
 function humStart() {                       // vacuum motor: low saw + octave, muffled
-  if (!AC || hum) return;
+  if (!AC || hum || !settings.sfx) return;
   const base = inHand() >= 5 ? 62 : 80, t = AC.currentTime;
   const o = AC.createOscillator(), o2 = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain();
   o.type = 'sawtooth'; o.frequency.value = base; o2.type = 'triangle'; o2.frequency.value = base * 2.01;
@@ -565,45 +647,48 @@ function humStop() {
   const { o, o2, g } = hum, t = AC.currentTime; hum = null;
   g.gain.setTargetAtTime(0, t, .06); o.stop(t + .4); o2.stop(t + .4);
 }
-function thud() {
+
+// ---------- ambience: rain, clock, candles (all very quiet) ----------
+let rainNode = null, tickTock = false;
+function ambApply() {
   if (!AC) return;
-  const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
-  o.type = 'sine'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(70, t + .15);
-  g.gain.setValueAtTime(.15, t); g.gain.exponentialRampToValueAtTime(.0001, t + .2);
-  o.connect(g).connect(AC.destination); o.start(t); o.stop(t + .22);
+  if (settings.rain && !rainNode) {
+    const src = AC.createBufferSource(), hp = AC.createBiquadFilter(), lp = AC.createBiquadFilter(), g = AC.createGain();
+    src.buffer = NOISE; src.loop = true; hp.type = 'highpass'; hp.frequency.value = 450; lp.type = 'lowpass'; lp.frequency.value = 3800;
+    g.gain.value = 0; g.gain.setTargetAtTime(.022, AC.currentTime, 1.2);
+    src.connect(hp).connect(lp).connect(g).connect(AC.destination); src.start();
+    rainNode = { src, g };
+  } else if (!settings.rain && rainNode) {
+    const { src, g } = rainNode; rainNode = null;
+    g.gain.setTargetAtTime(0, AC.currentTime, .3); src.stop(AC.currentTime + 1.5);
+  }
 }
-function audio() {
-  try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {}
-}
-function snap() {
-  const now = performance.now();
-  buzz(15);
-  if (!AC || now - lastSnap < 28) return; lastSnap = now;
-  const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(), f = 1300 + Math.random() * 1400;
-  o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .3, t + .06);
-  g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.0001, t + .08);
-  o.connect(g).connect(AC.destination); o.start(t); o.stop(t + .09);
-}
-function whoosh() {
+setInterval(() => {                                     // drips on the glass and candle crackles
+  if (!AC || AC.state !== 'running' || document.hidden) return;
+  if (settings.rain && Math.random() < .3) burst(3200 + Math.random() * 2500, 14, .012 + Math.random() * .012, .025);
+  if (settings.candle && Math.random() < .06) {
+    const n = 1 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++) burst(1800 + Math.random() * 3000, 2, .018 + Math.random() * .02, .012, 'highpass', i * (.02 + Math.random() * .05));
+  }
+}, 120);
+setInterval(() => {                                     // a slow, soft tick-tock
+  if (!AC || AC.state !== 'running' || document.hidden || !settings.clock) return;
+  tickTock = !tickTock; burst(tickTock ? 3400 : 2700, 18, .022, .018);
+}, 1000);
+document.addEventListener('visibilitychange', () => {
   if (!AC) return;
-  const t = AC.currentTime, len = .18, buf = AC.createBuffer(1, AC.sampleRate * len, AC.sampleRate), d = buf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
-  const src = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
-  src.buffer = buf; f.type = 'bandpass'; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(2500, t + len);
-  g.gain.value = .12; src.connect(f).connect(g).connect(AC.destination); src.start(t);
-}
-function chime() {
-  if (!AC) return;
-  [784, 988, 1319].forEach((fr, i) => {
-    const t = AC.currentTime + i * .09, o = AC.createOscillator(), g = AC.createGain();
-    o.type = 'sine'; o.frequency.value = fr;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.08, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .5);
-    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + .55);
-  });
-}
+  if (document.hidden) AC.suspend(); else AC.resume().catch(() => {});
+});
 
 // ---------- drawing ----------
 let floaters = [], puffs = [];
+function spark(x, y) {
+  if (puffs.length > 260) return;
+  for (let i = 0; i < 2; i++) {
+    const a = Math.random() * PI * 2, v = .6 + Math.random() * 1.6;
+    puffs.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - .4, life: .55, r: .5 + Math.random() * .7, c: '255,232,175' });
+  }
+}
 const motes = Array.from({ length: 40 }, () => ({ x: 130 + Math.random() * 150, y: 256 + Math.random() * 430, vx: (Math.random() - .5) * .05, vy: (Math.random() - .5) * .12, p: Math.random() * 9 }));
 
 function poly(pts, fill) { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
@@ -682,6 +767,15 @@ function drawRoom() {
   ctx.fillStyle = '#e9e1cc';
   for (const [x, y] of [[170, 118], [184, 150], [232, 170], [166, 200], [214, 214], [190, 104]]) { ctx.beginPath(); ctx.arc(x, y, .9, 0, PI * 2); ctx.fill(); }
   poly([154, 256, 154, 236, 178, 224, 204, 232, 226, 218, 246, 228, 246, 256], '#141a22');  // distant rooftops
+  if (settings.rain) {                                                                     // rain on the glass
+    ctx.strokeStyle = 'rgba(190,205,235,.28)'; ctx.lineWidth = .7;
+    for (let i = 0; i < 16; i++) {
+      const x = 154 + ((i * 37 + T * .4) % 92), y = 90 + ((i * 53 + T * 3.2) % 170);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 1.2, y + 7); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(200,215,240,.35)';
+    for (let i = 0; i < 9; i++) { const x = 158 + (i * 47) % 84, y = 110 + ((i * 71 + T * .05 * (1 + i % 3)) % 140); ctx.beginPath(); ctx.arc(x, y, .9 + (i % 3) * .3, 0, PI * 2); ctx.fill(); }
+  }
   ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = .8;                                // leaded diamonds
   for (let k = -140; k < 140; k += 16) { ctx.beginPath(); ctx.moveTo(154 + k, 90); ctx.lineTo(154 + k + 170, 260); ctx.moveTo(246 - k, 90); ctx.lineTo(246 - k - 170, 260); ctx.stroke(); }
   ctx.restore();
@@ -929,11 +1023,38 @@ function drawWebs() {
   ctx.lineCap = 'round';
   for (const w of webs) {
     // attached threads: one path, stroked twice (soft shadow + silvery line)
+    const lim = w.build >= 1 ? w.L.length : Math.floor(w.build * w.L.length);
     ctx.beginPath();
-    for (const s of w.L) if (s.alive && !s.a.fall && !s.b.fall) { ctx.moveTo(s.a.x, s.a.y); ctx.lineTo(s.b.x, s.b.y); }
+    for (let i = 0; i < lim; i++) { const s = w.L[i]; if (s.alive && !s.a.fall && !s.b.fall) { ctx.moveTo(s.a.x, s.a.y); ctx.lineTo(s.b.x, s.b.y); } }
     ctx.globalAlpha = w.alpha;
     ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1.8; ctx.stroke();
     ctx.strokeStyle = 'rgba(236,230,214,.9)'; ctx.lineWidth = .8; ctx.stroke();
+    // a soft sheen drifts diagonally across the threads, as if they catch the light
+    const band = (T * 1.1 + w.seed % 400) % 900 - 150;
+    ctx.beginPath();
+    for (let i = 0; i < lim; i++) {
+      const s = w.L[i]; if (!s.alive || s.a.fall || s.b.fall) continue;
+      const m = (s.a.x + s.a.y + s.b.x + s.b.y) / 2 - band;
+      if (m > 0 && m < 36) { ctx.moveTo(s.a.x, s.a.y); ctx.lineTo(s.b.x, s.b.y); }
+    }
+    ctx.strokeStyle = 'rgba(255,246,222,.75)'; ctx.lineWidth = 1.05; ctx.stroke();
+    if (w.build < 1 && lim > 0) {                       // the end of the newest strand glints as it's spun
+      const s = w.L[lim - 1];
+      ctx.fillStyle = 'rgba(255,248,230,.9)'; ctx.beginPath(); ctx.arc(s.b.x, s.b.y, 1.6, 0, PI * 2); ctx.fill();
+    }
+    // dewdrops that twinkle, with a little star when they catch the light
+    if (w.build >= 1) for (const q of w.P) {
+      if (!q.dew || q.dead || q.fall) continue;
+      const g = .5 + .5 * Math.sin(T * .045 + q.ph);
+      ctx.globalAlpha = w.alpha * (.55 + .45 * g);
+      ctx.fillStyle = '#fff8e8'; ctx.beginPath(); ctx.arc(q.x, q.y, .95 * q.dew, 0, PI * 2); ctx.fill();
+      if (g > .96) {
+        const r = 3.2 * q.dew * (g - .96) / .04;
+        ctx.strokeStyle = 'rgba(255,250,236,.85)'; ctx.lineWidth = .5;
+        ctx.beginPath(); ctx.moveTo(q.x - r, q.y); ctx.lineTo(q.x + r, q.y); ctx.moveTo(q.x, q.y - r); ctx.lineTo(q.x, q.y + r); ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = w.alpha;
     // falling bits
     for (const s of w.L) {
       if (!s.alive || !(s.a.fall || s.b.fall)) continue;
@@ -943,7 +1064,7 @@ function drawWebs() {
     }
     // dust blobs on strands
     for (const q of w.P) {
-      if (!q.blob || q.dead) continue;
+      if (!q.blob || q.dead || w.build < 1) continue;
       ctx.globalAlpha = w.alpha * q.a;
       ctx.fillStyle = 'rgba(170,162,150,.8)';
       ctx.beginPath(); ctx.arc(q.x, q.y + 1, 3.2, 0, PI * 2); ctx.arc(q.x + 2.2, q.y - .5, 2.2, 0, PI * 2); ctx.arc(q.x - 2, q.y, 2, 0, PI * 2); ctx.fill();
@@ -1056,7 +1177,8 @@ function draw() {
   drawDuster();
   const clean = Math.round(100 * (1 - webs.reduce((a, w) => a + w.alive / w.total, 0) / MAX_WEBS));
   const hud = silk + '|' + clean;
-  if (hud !== lastHud) { lastHud = hud; silkEl.textContent = silk; cleanEl.textContent = clean + '% tidy'; }
+  if (hud !== lastHud) { lastHud = hud; silkEl.textContent = silk; cleanEl.textContent = clean + '% tidy'; checkShopHint(); }
+  drawGhostHand();
 }
 
 // ---------- shop panel ----------
@@ -1082,7 +1204,7 @@ function renderShop() {
   document.getElementById('decorList').innerHTML = DECOR.map(d =>
     itemRow('', d.name, d.desc, 'decor:' + d.id, d.cost, hasDecor(d.id) ? 'In the study' : '')).join('');
 }
-function openShop() { if (ptr.down) return; renderShop(); shopEl.classList.add('open'); shopEl.setAttribute('aria-hidden', 'false'); }
+function openShop() { if (ptr.down) return; document.querySelector('#silk .cta').classList.remove('nudge'); renderShop(); shopEl.classList.add('open'); shopEl.setAttribute('aria-hidden', 'false'); }
 function closeShop() { shopEl.classList.remove('open'); shopEl.setAttribute('aria-hidden', 'true'); }
 function celebrate(x, y, text) {
   floaters.push({ x, y: y - 6, text, life: 1.4, big: true });
@@ -1112,6 +1234,78 @@ shopEl.addEventListener('click', e => {
   if (e.target === shopEl) return closeShop();
   const b = e.target.closest('[data-buy]'); if (b) buy(b.dataset.buy, b);
 });
+
+// ---------- settings panel ----------
+const settingsEl = document.getElementById('settings');
+const SOUNDS = [['sfx', 'Sound effects', 'Snaps, sweeps and chimes.'], ['rain', 'Rain at the window', 'Soft rain, with drops on the glass.'],
+  ['clock', 'Ticking clock', 'A slow tick-tock somewhere in the study.'], ['candle', 'Crackling candles', 'The odd pop from the wick.']];
+function renderSettings() {
+  document.getElementById('soundList').innerHTML = SOUNDS.map(([k, name, desc]) =>
+    `<div class="item"><div class="info"><div class="name">${name}</div><div class="desc">${desc}</div></div>` +
+    `<button class="buy ${settings[k] ? 'on' : 'use'}" data-toggle="${k}" aria-pressed="${settings[k]}">${settings[k] ? 'On' : 'Off'}</button></div>`).join('');
+}
+function openSettings() { if (ptr.down) return; renderSettings(); settingsEl.classList.add('open'); settingsEl.setAttribute('aria-hidden', 'false'); }
+function closeSettings() { settingsEl.classList.remove('open'); settingsEl.setAttribute('aria-hidden', 'true'); }
+document.getElementById('gear').addEventListener('click', openSettings);
+document.getElementById('closeSettings').addEventListener('click', closeSettings);
+settingsEl.addEventListener('click', e => {
+  if (e.target === settingsEl) return closeSettings();
+  const b = e.target.closest('[data-toggle]');
+  if (b) { const k = b.dataset.toggle; settings[k] = !settings[k]; saveSettings(); audio(); ambApply(); renderSettings(); }
+});
+function resetProgress() {
+  localStorage.removeItem(KEY); webs = []; silk = 0; snagged = [];
+  state = newState();
+  for (let i = 0; i < 5; i++) spawnWeb(); save(); toast('A fresh term begins: five webs to clear.');
+}
+document.getElementById('startOver').addEventListener('click', () => {
+  if (!confirm('Start over? Your silk, tools and decorations on this phone will be gone for good.')) return;
+  closeSettings(); resetProgress();
+});
+
+// ---------- first-time hints (per phone) ----------
+const HINTS_KEY = 'dusty-hints-v1';
+const hints = (() => { try { return JSON.parse(localStorage.getItem(HINTS_KEY)) || {}; } catch (e) { return {}; } })();
+function seenHint(k) { if (hints[k]) return; hints[k] = true; try { localStorage.setItem(HINTS_KEY, JSON.stringify(hints)); } catch (e) {} }
+function cheapestPrice() {
+  const prices = DECOR.filter(d => !hasDecor(d.id)).map(d => d.cost);
+  for (const id in TOOLS) { const n = TOOLS[id].tiers[tier(id) + 1]; if (n) prices.push(n.cost); }
+  return prices.length ? Math.min(...prices) : Infinity;
+}
+function checkShopHint() {
+  if (hints.shop || silk < cheapestPrice()) return;
+  seenHint('shop'); document.querySelector('#silk .cta').classList.add('nudge');
+  toast("You've gathered enough silk for something nice. Tap Shop to have a look.");
+}
+// The ghost hand: shows the press-and-sweep gesture over a web until the first thread is caught.
+let ghostWeb = null;
+function drawGhostHand() {
+  if (hints.swipe || ptr.down || !webs.length || settingsEl.classList.contains('open') || shopEl.classList.contains('open')) return;
+  if (!ghostWeb || !webs.includes(ghostWeb)) {
+    ghostWeb = webs.reduce((best, w) => { const h = w.P[0], d = Math.hypot(h.x - 200, h.y - 300);
+      return !best || d < best.d ? { w, d } : best; }, null).w;
+  }
+  const live = ghostWeb.P.filter(q => !q.dead && !q.fall);
+  if (!live.length) { ghostWeb = null; return; }
+  const cx = live.reduce((a, q) => a + q.x, 0) / live.length, cy = live.reduce((a, q) => a + q.y, 0) / live.length;
+  const ph = (T % 150) / 150, mv = Math.min(1, Math.max(0, (ph - .15) / .55)), ease = mv * mv * (3 - 2 * mv);
+  const x = cx - 32 + 64 * ease, y = cy - 24 + 48 * ease, a = ph < .08 ? ph / .08 : ph > .85 ? (1 - ph) / .15 : 1;
+  ctx.save(); ctx.globalAlpha = a * .85;
+  if (ph > .08 && ph < .3) {                         // press ripple
+    const r = (ph - .08) / .22;
+    ctx.strokeStyle = `rgba(239,229,204,${1 - r})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx - 32, cy - 24, 6 + r * 14, 0, PI * 2); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(239,229,204,.35)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  if (ease > 0) { ctx.beginPath(); ctx.moveTo(cx - 32, cy - 24); ctx.lineTo(x, y); ctx.stroke(); }
+  ctx.translate(x, y); ctx.rotate(-.5);                // a simple pointing finger
+  ctx.fillStyle = '#efe5cc'; ctx.beginPath(); ctx.roundRect(-5, 0, 10, 26, 5); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(-9, 14, 22, 26, 8); ctx.fill();
+  ctx.strokeStyle = 'rgba(90,62,43,.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 4, 3, PI, 0); ctx.stroke();
+  ctx.restore();
+  ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.font = 'italic 600 16px "EB Garamond", Georgia, serif';
+  ctx.lineWidth = 4; ctx.strokeStyle = '#1a1210'; ctx.strokeText('Press and sweep', cx, cy - 46); ctx.fillStyle = '#efe5cc'; ctx.fillText('Press and sweep', cx, cy - 46);
+  ctx.restore();
+}
 
 // ---------- save book: move progress between phones or web addresses ----------
 const SAVE_PREFIX = 'DUSTY1:';
@@ -1165,7 +1359,7 @@ if (!load()) {
   for (let i = 0; i < 5; i++) spawnWeb();
   save();
   toast('Welcome to the study. Press and sweep to clear the cobwebs.');
-} else tick(true);
+} else { if (silk > 0) seenHint('swipe'); tick(true); }
 setInterval(() => tick(false), 30e3);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else tick(true); });
 addEventListener('pagehide', save);
@@ -1174,11 +1368,7 @@ document.querySelectorAll('#dev [data-skip]').forEach(b => b.addEventListener('c
   state.lastTick -= +b.dataset.skip; tick(true);
 }));
 document.getElementById('richer').addEventListener('click', () => { silk += 1000; save(); toast('A benefactor sends 1000 silk.'); });
-document.getElementById('reset').addEventListener('click', () => {
-  localStorage.removeItem(KEY); webs = []; silk = 0;
-  state = newState();
-  for (let i = 0; i < 5; i++) spawnWeb(); save(); toast('A fresh term begins: five webs to clear.');
-});
+document.getElementById('reset').addEventListener('click', resetProgress);
 requestAnimationFrame(frame);
 
 // Offline support: only possible over https or on localhost.
