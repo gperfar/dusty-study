@@ -144,7 +144,7 @@ function ambApply() {
 setInterval(() => {                                     // drips on the glass and candle crackles
   if (!AC || AC.state !== 'running' || document.hidden) return;
   if (rainNode && Math.random() < .3) burst(3200 + Math.random() * 2500, 14, .012 + Math.random() * .012, .025);
-  if (settings.candle && Math.random() < .06) {
+  if (settings.candle && Math.random() < (curRoom() === 'library' ? .22 : .06)) {   // the library fire crackles more
     const n = 1 + Math.floor(Math.random() * 3);
     for (let i = 0; i < n; i++) burst(1800 + Math.random() * 3000, 2, .018 + Math.random() * .02, .012, 'highpass', i * (.02 + Math.random() * .05));
   }
