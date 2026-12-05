@@ -17,12 +17,13 @@ When an item is done, tick its box and add a one-line note under it if anything 
 - **Save book** (bottom of the shop): copy a save code and load it on another phone or address.
 - **Settings** (gear, top right): sound effects, rain sounds, clock and candle ambience on/off, use my location for weather, and start over. Settings and first-time hints are stored per phone, separate from the save.
 - **Webs look alive:** dewdrops that twinkle, a sheen drifting across the threads, sparks on snaps, and webs that appear while you play are spun strand by strand.
+- **Daily rhythm:** the first spotless study each day gives +50 silk; a quiet streak ("· 3 days") shows next to the tidy percentage from 2 days on, and simply disappears if a day is missed. No penalties.
 - **Sky and weather:** dawn, day, dusk and night follow the phone's clock and blend smoothly; daylight brightens the room and the beam through the window changes colour. Weather (clear, a few clouds, overcast, rain, thunderstorms with lightning, snow on the sill, fog) and sunrise/sunset are **Rosario's real ones by default** (`HOME` in `js/sky.js`), from Open-Meteo (free, no account), refreshed every 30 minutes. **Use my location** in Settings switches to the phone's own weather (location rounded to ~10 km, sent only to Open-Meteo). Before any weather has loaded, the study falls back to its own "storybook" weather.
 - **Web variety:** golden webs (1 in 20, triple silk, +100 bonus), old dusty webs (first pass knocks the dust off, more of them after 2+ days away), and a giant web after 5+ days away (+150). Half-cleared webs are remembered exactly.
 - **Room:** dark academia study with a bookcase, writing desk and chair, gothic window, banker's lamp and candles. Webs can grow in 22 spots, and a spot can hold a second web once every spot has one.
 - **Webs:** simulated threads that stretch and snap. One new web every 3 hours away, capped at 32 (so 4 days away fills the room). Saved on each phone (`localStorage`).
 - **Cleaning tool levels:** feather duster (holds 70) → ostrich plume (1,500) → lambswool (4,000) → Grand Duster (9,000) → brass hand vacuum (20,000) → Copper Steam Vacuum (45,000, holds 450). Vacuums pull loose threads toward the nozzle and swallow broken-off pieces, but anchored threads still need sweeping and the bag still fills, so a full room takes several trips.
-- **Shop:** the 6 tool levels above, 2 sweep-width upgrades (3,000 / 10,000), and 6 decorations (fern, tea, sconce, rubber plant, gramophone, owl) from 400 to 8,000. About 110,000 silk for everything: a long-term goal measured in weeks.
+- **Shop:** 6 cleaning tool levels, 2 sweep-width upgrades (3,000 / 10,000), and 12 decorations from 400 to 20,000 (fern, tea, sconce, rubber plant, ivy, pressed flowers, gramophone, tartan throw, owl, chess set, a wall clock showing the real time, brass telescope), listed cheapest first. Owned decorations can be shown or hidden. About 170,000 silk for everything: a long-term goal measured in months.
 - **Testing buttons** at the bottom: +3 h, +1 day, +4 days, sky (cycles through every time of day and weather), +1000 silk, reset.
 
 **Known gaps**
@@ -33,6 +34,7 @@ When an item is done, tick its box and add a one-line note under it if anything 
 **House rules**
 - No cats. Spiders stay off-screen unless she says otherwise.
 - Keep the dark academia look: warm candlelight, dark wood, deep greens and reds, serif type.
+- Comfort over complexity: decorations are for looks and coziness, not stats or extra mechanics.
 
 ---
 
@@ -86,15 +88,16 @@ Done Dec 2026: audio uses the 'ambient' session on iPhone, so it follows the sil
 **Why:** surprises make the 2–3 visits a day worth it.
 > **Prompt:** Add web variety: an occasional rare golden web worth lots of silk, old dusty webs that need two passes, and after a long absence (5+ days) one giant web across a big part of the room. Make rare webs feel special when found (a glint, a sound, a toast).
 
-### [ ] 9. Daily rhythm and streaks — S
+### [x] 9. Daily rhythm and streaks — S
 **Why:** rewards the "open it a couple of times a day" habit.
 > **Prompt:** Add a gentle daily rhythm: a small "morning tidy" bonus for the first full clean of each day, and a tidy streak (days in a row with at least one full clean) shown subtly in the HUD. No punishment for missing a day; the streak just quietly restarts.
 
-### [ ] 10. Cozier room, richer harvest — S
+### [—] 10. Cozier room, richer harvest — S
+**Skipped by choice (Dec 2026):** decorations stay purely for comfort and looks, with no extra numbers attached. Don't bring this back unless asked.
 **Why:** gives decorations a purpose beyond looks.
 > **Prompt:** Make decorations matter: each decoration adds a little "coziness", and coziness gives a small bonus to silk per web. Show the coziness level in the shop. Optionally, the cozier the room, the slightly more often webs appear, so it stays a fair trade.
 
-### [ ] 11. More decorations, and rearranging — M
+### [x] 11. More decorations, and rearranging — M
 **Why:** more things to save up for, and her own touch on the room.
 > **Prompt:** Add 6 more dark academia decorations to the shop (for example a candelabra, a stack of letters with a wax seal, a chess set, a pressed-flower frame, a velvet armchair throw, a brass telescope), with prices that extend the progression. Let decorations be shown or hidden from the shop so the room can be customized. No cats.
 

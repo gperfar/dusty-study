@@ -157,7 +157,7 @@ function drawFx() {
   ctx.globalAlpha = 1;
 }
 
-const silkEl = document.getElementById('silkN'), cleanEl = document.getElementById('clean');
+const silkEl = document.getElementById('silkN'), cleanEl = document.getElementById('clean'), streakEl = document.getElementById('streak');
 let lastHud = '';
 function draw() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -175,7 +175,7 @@ function draw() {
   drawFx();
   drawDuster();
   const clean = Math.max(0, Math.round(100 * (1 - webs.reduce((a, w) => a + w.alive / w.total, 0) / MAX_WEBS)));
-  const hud = silk + '|' + clean;
-  if (hud !== lastHud) { lastHud = hud; silkEl.textContent = silk; cleanEl.textContent = clean + '% tidy'; checkShopHint(); }
+  const hud = silk + '|' + clean + '|' + streakText();
+  if (hud !== lastHud) { lastHud = hud; silkEl.textContent = silk; cleanEl.textContent = clean + '% tidy'; streakEl.textContent = streakText(); checkShopHint(); }
   drawGhostHand();
 }

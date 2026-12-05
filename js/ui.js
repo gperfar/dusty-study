@@ -22,8 +22,10 @@ function renderShop() {
     return next ? itemRow(`${t.label} · level ${k + 2} of ${t.tiers.length}`, next.name, next.desc, 'tool:' + id, next.cost)
       : itemRow(`${t.label} · level ${k + 1} of ${t.tiers.length}`, t.tiers[k].name, 'The finest there is.', '', 0, 'Owned');
   }).join('');
-  document.getElementById('decorList').innerHTML = DECOR.map(d =>
-    itemRow('', d.name, d.desc, 'decor:' + d.id, d.cost, hasDecor(d.id) ? 'In the study' : '')).join('');
+  document.getElementById('decorList').innerHTML = DECOR.slice().sort((a, b) => a.cost - b.cost).map(d =>   // cheapest first
+    !hasDecor(d.id) ? itemRow('', d.name, d.desc, 'decor:' + d.id, d.cost, '')
+      : `<div class="item"><div class="info"><div class="name">${d.name}</div><div class="desc">${d.desc}</div></div>` +
+        `<button class="buy ${showsDecor(d.id) ? 'on' : 'use'}" data-show="${d.id}" aria-pressed="${showsDecor(d.id)}">${showsDecor(d.id) ? 'Shown' : 'Hidden'}</button></div>`).join('');
 }
 function openShop() { if (ptr.down) return; document.querySelector('#silk .cta').classList.remove('nudge'); renderShop(); shopEl.classList.add('open'); shopEl.setAttribute('aria-hidden', 'false'); }
 function closeShop() { shopEl.classList.remove('open'); shopEl.setAttribute('aria-hidden', 'true'); }
@@ -50,6 +52,8 @@ function buy(key, btn) {
 document.getElementById('silk').addEventListener('click', openShop);
 document.getElementById('closeShop').addEventListener('click', closeShop);
 shopEl.addEventListener('click', e => {
+  const sh = e.target.closest('[data-show]');
+  if (sh) { const id = sh.dataset.show; state.hidden[id] = !state.hidden[id]; save(); renderShop(); return; }
   const u = e.target.closest('[data-use]');
   if (u) { state.equipped = +u.dataset.use; save(); renderShop(); return; }
   if (e.target === shopEl) return closeShop();

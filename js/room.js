@@ -187,7 +187,8 @@ function drawRoom() {
 function drawDecor() {
   const ser = 'italic 600 10px "EB Garamond", Georgia, serif';
   ctx.textAlign = 'center';
-  if (hasDecor('owl')) {                                  // perched on the bookcase cornice
+  drawMoreDecor();
+  if (showsDecor('owl')) {                                  // perched on the bookcase cornice
     const x = 62, y = 106, body = '#5a3c22';
     ctx.fillStyle = body; ctx.beginPath(); ctx.ellipse(x, y, 10, 14, 0, 0, PI * 2); ctx.fill();
     poly([x - 9, y - 9, x - 7, y - 19, x - 3, y - 11], body); poly([x + 9, y - 9, x + 7, y - 19, x + 3, y - 11], body);
@@ -206,7 +207,7 @@ function drawDecor() {
     poly([x - 1.5, y - 3, x + 1.5, y - 3, x, y], '#c9a45c');
     ctx.fillStyle = '#c9a45c'; ctx.fillRect(x - 5, y + 13, 3, 2); ctx.fillRect(x + 2, y + 13, 3, 2);
   }
-  if (hasDecor('fern')) {                                 // on the bookcase cornice, next to the owl
+  if (showsDecor('fern')) {                                 // on the bookcase cornice, next to the owl
     const fronds = [[78, 116, 82, 94], [84, 94, 88, 80], [98, 82, 96, 72], [110, 84, 108, 72], [122, 96, 118, 80], [128, 116, 124, 94]];
     for (const [ex, ey, cx, cy] of fronds) {
       const sw = Math.sin(T * .02 + ex) * .8;
@@ -221,7 +222,7 @@ function drawDecor() {
     }
     poly([93, 106, 111, 106, 108, 120, 96, 120], '#8a4a32'); ctx.fillStyle = '#a35a3c'; ctx.fillRect(92, 104, 20, 4);
   }
-  if (hasDecor('tea')) {                                  // on top of the book stack
+  if (showsDecor('tea')) {                                  // on top of the book stack
     ctx.fillStyle = '#e9dcbc'; ctx.beginPath(); ctx.ellipse(225, 396, 11, 2.2, 0, 0, PI * 2); ctx.fill();
     ctx.strokeStyle = '#efe5cc'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(232.5, 390, 3, -PI / 2, PI / 2); ctx.stroke();
     poly([217, 385, 233, 385, 231, 395, 219, 395], '#efe5cc');
@@ -236,13 +237,13 @@ function drawDecor() {
     }
     ctx.globalAlpha = 1;
   }
-  if (hasDecor('sconce')) {                               // on the wall above the desk (flame drawn in drawLight)
+  if (showsDecor('sconce')) {                               // on the wall above the desk (flame drawn in drawLight)
     rrect(214, 298, 9, 18, 2, '#b8914f'); ctx.fillStyle = '#8a6a36'; ctx.fillRect(216, 301, 5, 12);
     ctx.strokeStyle = '#b8914f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(221, 307); ctx.quadraticCurveTo(231, 308, 230, 296); ctx.stroke();
     rrect(224, 294, 12, 3, 1.5, '#b8914f');
     rrect(227, 279, 6, 15, 1.5, '#efe5cc');
   }
-  if (hasDecor('rubber')) {                               // tall rubber plant on the floor, by the bookcase
+  if (showsDecor('rubber')) {                               // tall rubber plant on the floor, by the bookcase
     const sw = Math.sin(T * .015) * .7;
     ctx.strokeStyle = '#4a3a22'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(140, 510); ctx.quadraticCurveTo(137, 470, 141 + sw, 424); ctx.stroke();
@@ -262,7 +263,7 @@ function drawDecor() {
     ctx.fillStyle = '#8f4c33'; ctx.fillRect(124, 505, 32, 5);
     ctx.fillStyle = 'rgba(201,164,92,.6)'; ctx.fillRect(128, 516, 24, 1.2);
   }
-  if (hasDecor('gramophone')) {                           // floor, front left
+  if (showsDecor('gramophone')) {                           // floor, front left
     rrect(22, 622, 48, 24, 2, '#4a2f20'); ctx.fillStyle = '#5a3824'; ctx.fillRect(22, 622, 48, 4);
     ctx.fillStyle = '#2c1c13'; ctx.fillRect(26, 644, 5, 8); ctx.fillRect(61, 644, 5, 8);
     ctx.fillStyle = '#141012'; ctx.beginPath(); ctx.ellipse(42, 621, 16, 3.5, 0, 0, PI * 2); ctx.fill();
@@ -310,7 +311,7 @@ function drawLight(dirt) {
   r = ctx.createRadialGradient(331, 418, 2, 331, 430, 80);                       // banker's lamp pool
   r.addColorStop(0, 'rgba(255,215,140,.3)'); r.addColorStop(1, 'rgba(255,215,140,0)');
   ctx.fillStyle = r; ctx.fillRect(250, 350, 160, 160);
-  if (hasDecor('sconce')) {
+  if (showsDecor('sconce')) {
     r = ctx.createRadialGradient(230, 276, 2, 230, 280, 80);
     r.addColorStop(0, `rgba(255,175,95,${.3 * fl})`); r.addColorStop(1, 'rgba(255,175,95,0)');
     ctx.fillStyle = r; ctx.fillRect(140, 190, 180, 180);
@@ -320,7 +321,7 @@ function drawLight(dirt) {
   const sway = Math.sin(T * .09) * .6;
   ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.ellipse(261.5 + sway, 396, 2.6, 6 * fl, sway * .1, 0, PI * 2); ctx.fill();
   ctx.fillStyle = '#fff3c8'; ctx.beginPath(); ctx.ellipse(261.5 + sway * .7, 397.5, 1.2, 3, 0, 0, PI * 2); ctx.fill();
-  if (hasDecor('sconce')) {
+  if (showsDecor('sconce')) {
     const s2 = Math.sin(T * .11 + 2) * .6;
     ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.ellipse(230 + s2, 274, 2.4, 5.5 * fl, 0, 0, PI * 2); ctx.fill();
     ctx.fillStyle = '#fff3c8'; ctx.beginPath(); ctx.ellipse(230 + s2 * .7, 275.5, 1.1, 2.7, 0, 0, PI * 2); ctx.fill();
@@ -337,4 +338,94 @@ function drawLight(dirt) {
   v.addColorStop(0, 'rgba(8,5,4,0)'); v.addColorStop(1, `rgba(8,5,4,${C.vig})`);
   ctx.fillStyle = v; ctx.fillRect(0, 0, VW, VH);
   ctx.restore();
+}
+
+// ---------- the second set of decorations (item 11) ----------
+function drawMoreDecor() {
+  if (showsDecor('chess')) {                              // a game in progress on the rug
+    const q = [112, 598, 158, 598, 164, 624, 106, 624];      // board corners: TL, TR, BR, BL
+    const at = (u, v) => [q[0] + (q[2] - q[0]) * u + ((q[6] + (q[4] - q[6]) * u) - (q[0] + (q[2] - q[0]) * u)) * v, q[1] + (q[7] - q[1]) * v];
+    poly([q[0] - 2, q[1] - 1.5, q[2] + 2, q[3] - 1.5, q[4] + 2.5, q[5] + 2, q[6] - 2.5, q[7] + 2], '#5a3824');
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+      const a = at(c / 4, r / 4), b = at((c + 1) / 4, r / 4), d = at((c + 1) / 4, (r + 1) / 4), e = at(c / 4, (r + 1) / 4);
+      poly([...a, ...b, ...d, ...e], (r + c) % 2 ? '#2a1c14' : '#e9dcbc');
+    }
+    const piece = (u, v, light, tall) => {
+      const [x, y] = at(u, v), h = tall ? 9 : 5.5;
+      ctx.fillStyle = light ? '#f4ead2' : '#1a1414';
+      ctx.beginPath(); ctx.ellipse(x, y, 2.6, 1.2, 0, 0, PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x - 1.6, y); ctx.lineTo(x - .8, y - h + 2); ctx.lineTo(x + .8, y - h + 2); ctx.lineTo(x + 1.6, y); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y - h + 1.5, tall ? 1.8 : 1.6, 0, PI * 2); ctx.fill();
+      if (tall) { ctx.fillRect(x - .4, y - h - 2.5, .8, 2.5); ctx.fillRect(x - 1.2, y - h - 1.8, 2.4, .8); }
+    };
+    piece(.15, .2, false, true); piece(.4, .15, false); piece(.65, .35, false); piece(.85, .1, false);
+    piece(.3, .65, true); piece(.6, .85, true, true); piece(.9, .6, true); piece(.1, .9, true);
+    ctx.fillStyle = '#f4ead2'; ctx.beginPath(); ctx.ellipse(172, 627, 2.6, 1.2, .3, 0, PI * 2); ctx.fill();   // a captured piece
+  }
+  if (showsDecor('throw')) {                              // tartan throw draped over the chair back
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(150, 402); ctx.quadraticCurveTo(163, 396, 176, 402); ctx.lineTo(180, 438);
+    ctx.quadraticCurveTo(176, 452, 181, 470); ctx.quadraticCurveTo(166, 476, 149, 472); ctx.quadraticCurveTo(153, 440, 150, 402); ctx.closePath();
+    ctx.fillStyle = '#7a2a2e'; ctx.fill(); ctx.clip();
+    ctx.fillStyle = 'rgba(47,74,58,.75)'; for (let x = 148; x < 184; x += 12) ctx.fillRect(x, 396, 5, 80);
+    for (let y = 400; y < 478; y += 12) ctx.fillRect(146, y, 40, 5);
+    ctx.strokeStyle = 'rgba(232,199,122,.7)'; ctx.lineWidth = .6;
+    for (let x = 151; x < 184; x += 12) { ctx.beginPath(); ctx.moveTo(x, 396); ctx.lineTo(x, 478); ctx.stroke(); }
+    for (let y = 403; y < 478; y += 12) { ctx.beginPath(); ctx.moveTo(146, y); ctx.lineTo(186, y); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(146, 396, 9, 80);                  // fold in shadow
+    ctx.restore();
+    ctx.strokeStyle = '#c99a8c'; ctx.lineWidth = .8;                                    // fringe
+    for (let x = 151; x < 180; x += 2.5) { const y = 472 + Math.sin(x) * 1.2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + .3, y + 4); ctx.stroke(); }
+  }
+  if (showsDecor('flowers')) {                            // pressed flowers in a small gilt frame, below the window
+    rrect(163, 281, 27, 33, 1.5, '#a98445'); ctx.fillStyle = '#efe3c8'; ctx.fillRect(166, 284, 21, 27);
+    ctx.strokeStyle = '#6b8a5a'; ctx.lineWidth = .7;
+    for (const [x0, x1, y1] of [[172, 170, 290], [176.5, 177, 288], [181, 183, 291]]) { ctx.beginPath(); ctx.moveTo(x0, 309); ctx.quadraticCurveTo(x0, 300, x1, y1); ctx.stroke(); }
+    ctx.fillStyle = '#7f9a6a'; ctx.beginPath(); ctx.ellipse(174, 302, 2.4, 1, -.6, 0, PI * 2); ctx.ellipse(179, 299, 2.4, 1, .6, 0, PI * 2); ctx.fill();
+    for (const [x, y, c] of [[170, 290, '#d98c9a'], [177, 288, '#9a86c4'], [183, 291, '#e8c77a']]) {
+      ctx.fillStyle = c; for (let k = 0; k < 5; k++) { const a = k / 5 * PI * 2; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 1.6, y + Math.sin(a) * 1.6, 1.3, 0, PI * 2); ctx.fill(); }
+      ctx.fillStyle = '#f4e3a8'; ctx.beginPath(); ctx.arc(x, y, .8, 0, PI * 2); ctx.fill();
+    }
+  }
+  if (showsDecor('clock')) {                              // brass wall clock above the desk, showing the real time
+    const cx = 314, cy = 292, now = new Date();
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.arc(cx + 1.5, cy + 2, 17, 0, PI * 2); ctx.fill();
+    ctx.fillStyle = '#b8914f'; ctx.beginPath(); ctx.arc(cx, cy, 17, 0, PI * 2); ctx.fill();
+    ctx.fillStyle = '#efe5cc'; ctx.beginPath(); ctx.arc(cx, cy, 13.5, 0, PI * 2); ctx.fill();
+    ctx.strokeStyle = '#2a1c14'; ctx.lineCap = 'round';
+    for (let k = 0; k < 12; k++) { const a = k / 12 * PI * 2, r0 = k % 3 ? 11.5 : 10.3; ctx.lineWidth = k % 3 ? .6 : 1.1;
+      ctx.beginPath(); ctx.moveTo(cx + Math.sin(a) * r0, cy - Math.cos(a) * r0); ctx.lineTo(cx + Math.sin(a) * 12.8, cy - Math.cos(a) * 12.8); ctx.stroke(); }
+    const h = (now.getHours() % 12 + now.getMinutes() / 60) / 12 * PI * 2, m = (now.getMinutes() + now.getSeconds() / 60) / 60 * PI * 2, sec = now.getSeconds() / 60 * PI * 2;
+    ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(h) * 6.5, cy - Math.cos(h) * 6.5); ctx.stroke();
+    ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(m) * 10, cy - Math.cos(m) * 10); ctx.stroke();
+    ctx.strokeStyle = '#7a2a2e'; ctx.lineWidth = .5; ctx.beginPath(); ctx.moveTo(cx - Math.sin(sec) * 2.5, cy + Math.cos(sec) * 2.5); ctx.lineTo(cx + Math.sin(sec) * 11.5, cy - Math.cos(sec) * 11.5); ctx.stroke();
+    ctx.fillStyle = '#b8914f'; ctx.beginPath(); ctx.arc(cx, cy, 1.4, 0, PI * 2); ctx.fill();
+  }
+  if (showsDecor('ivy')) {                                // trailing ivy spilling down the side of the bookcase
+    const sw = Math.sin(T * .012) * .8;
+    const vines = [[121, 122, 128, 170, 124, 236], [118, 124, 112, 160, 118, 198], [124, 121, 136, 150, 131, 182]];
+    for (const [x0, y0, cx1, cy1, x1, y1] of vines) {
+      ctx.strokeStyle = '#3f5f36'; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx1 + sw, cy1, x1 + sw * 1.5, y1); ctx.stroke();
+      for (let t = .12; t <= 1.001; t += .11) {
+        const a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
+        const x = a * x0 + b * (cx1 + sw) + c * (x1 + sw * 1.5), y = a * y0 + b * cy1 + c * y1, side = Math.round(t * 9) % 2 ? 1 : -1;
+        ctx.save(); ctx.translate(x + side * 2.2, y); ctx.rotate(side * .7 + t);
+        ctx.fillStyle = Math.round(t * 9) % 3 ? '#4f7a45' : '#3f6a3a';                 // a small three-lobed ivy leaf
+        ctx.beginPath(); ctx.ellipse(0, -1.6, 1.6, 2.4, 0, 0, PI * 2); ctx.ellipse(-1.7, 0, 1.5, 1.8, -.6, 0, PI * 2); ctx.ellipse(1.7, 0, 1.5, 1.8, .6, 0, PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+  if (showsDecor('telescope')) {                          // brass telescope on a tripod, aimed at the window
+    ctx.strokeStyle = '#2e1c12'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(296, 598); ctx.lineTo(280, 650); ctx.moveTo(296, 598); ctx.lineTo(312, 650); ctx.moveTo(296, 598); ctx.lineTo(300, 644); ctx.stroke();
+    ctx.save(); ctx.translate(296, 594); ctx.rotate(-2.3);   // the big end points up-left, toward the window
+    rrect(-30, -3.6, 52, 7.2, 2, '#c9a45c'); rrect(-40, -2.8, 12, 5.6, 1.5, '#d6b06a');
+    ctx.fillStyle = '#8a6a36'; ctx.fillRect(-30, -3.6, 2.5, 7.2); ctx.fillRect(-6, -3.6, 2, 7.2); ctx.fillRect(18, -3.6, 2.5, 7.2);
+    ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(-28, -3, 48, 1.4);
+    ctx.fillStyle = '#1a1414'; ctx.beginPath(); ctx.ellipse(22.5, 0, 1.4, 3.4, 0, 0, PI * 2); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = '#8a6a36'; ctx.beginPath(); ctx.arc(296, 597, 2.6, 0, PI * 2); ctx.fill();
+  }
 }

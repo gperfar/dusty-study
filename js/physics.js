@@ -72,6 +72,7 @@ function step() {
       const label = w.kind === 'gold' ? 'Golden web! ' : w.kind === 'giant' ? 'Giant web cleared! ' : 'Cleared! ';
       silk += bonus; if (w.kind === 'gold' || w.kind === 'giant') glint(); else chime();
       const c = w.P[0]; floaters.push({ x: Math.min(330, Math.max(70, c.x)), y: Math.max(60, c.y), text: label + '+' + bonus, life: 1.2, big: true });
+      if (!webs.length) dailyClean();                   // the last web of a spotless study
     }
     save();
   }

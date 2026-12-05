@@ -25,14 +25,21 @@ const DECOR = [
   { id: 'rubber', name: 'Rubber plant', desc: 'Tall, glossy, and impossible to kill.', cost: 2500, at: [140, 436] },
   { id: 'gramophone', name: 'Gramophone', desc: 'Spins a record while you tidy.', cost: 5000, at: [62, 590] },
   { id: 'owl', name: 'Owl', desc: 'Keeps watch from the bookcase. Blinks.', cost: 8000, at: [62, 86] },
+  { id: 'ivy', name: 'Trailing ivy', desc: 'Spills down the side of the bookcase.', cost: 3000, at: [122, 190] },
+  { id: 'flowers', name: 'Pressed flowers', desc: 'A little gilt frame of summer, below the window.', cost: 4000, at: [176, 296] },
+  { id: 'throw', name: 'Tartan throw', desc: 'Draped over the chair, for chilly evenings.', cost: 6000, at: [163, 430] },
+  { id: 'chess', name: 'Chess set', desc: 'A game in progress on the rug. Nobody remembers whose turn it is.', cost: 10000, at: [134, 606] },
+  { id: 'clock', name: 'Wall clock', desc: 'Brass, above the desk. Keeps the real time.', cost: 14000, at: [314, 292] },
+  { id: 'telescope', name: 'Brass telescope', desc: 'Pointed at the window, for clear nights.', cost: 20000, at: [290, 572] },
 ];
-function newState() { return { v: 1, lastTick: Date.now(), carry: 0, silk: 0, webs: [], tools: { capacity: 0, reach: 0 }, decor: {} }; }
+function newState() { return { v: 1, lastTick: Date.now(), carry: 0, silk: 0, webs: [], tools: { capacity: 0, reach: 0 }, decor: {}, hidden: {}, streak: { n: 0, day: '' } }; }
 function tier(id) { return (state && state.tools && state.tools[id]) || 0; }
 // The tool in hand: any level bought so far. Defaults to the best one owned.
 function inHand() { const e = state && state.equipped; return e == null ? tier('capacity') : Math.min(e, tier('capacity')); }
 function cap() { return TOOLS.capacity.tiers[inHand()].val; }
 function reach() { return TOOLS.reach.tiers[tier('reach')].val; }
 function vacuum() { return TOOLS.capacity.tiers[inHand()].vac || null; }
+function showsDecor(id) { return hasDecor(id) && !(state.hidden && state.hidden[id]); }   // owned and not hidden
 function hasDecor(id) { return !!(state && state.decor && state.decor[id]); }
 
 // ---------- state ----------
@@ -41,6 +48,7 @@ function load() {
   try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) { state = null; }
   if (!state || state.v !== 1) return false;
   state.tools = state.tools || { capacity: 0, reach: 0 }; state.decor = state.decor || {};
+  state.hidden = state.hidden || {}; state.streak = state.streak || { n: 0, day: '' };
   if (state.decor.cat) { delete state.decor.cat; state.decor.rubber = true; }   // the cat was replaced by a plant
   silk = state.silk || 0;
   webs = (state.webs || []).filter(o => o.spot < SPOTS.length)
@@ -76,6 +84,24 @@ function spawnWeb(spin, old) {
   if (spin) { w.build = 0; w.alpha = 1; if (w.kind === 'gold') { glint(); toast('A golden web is being spun. Catch it for triple silk!'); } }
   webs.push(w);
   return w;
+}
+// ---------- daily rhythm: a bonus for the first spotless study each day, and a gentle streak ----------
+const DAILY_BONUS = 50;
+const dayKey = (t = new Date()) => `${t.getFullYear()}-${t.getMonth() + 1}-${t.getDate()}`;
+const yesterdayKey = () => { const y = new Date(); y.setDate(y.getDate() - 1); return dayKey(y); };
+function dailyClean() {
+  const st = state.streak, today = dayKey();
+  if (st.day === today) return;                         // already had today's bonus
+  st.n = st.day === yesterdayKey() ? st.n + 1 : 1; st.day = today;
+  silk += DAILY_BONUS; glint();
+  celebrate(200, 300, `Spotless! +${DAILY_BONUS}`);
+  toast(`A spotless study! Daily tidy bonus: +${DAILY_BONUS} silk.` + (st.n >= 2 ? ` That's ${st.n} days in a row.` : ''));
+  save();
+}
+// Shown only from 2 days on, and only while it's alive (cleaned today or yesterday). Missing a day just resets it.
+function streakText() {
+  const st = state.streak;
+  return st && st.n >= 2 && (st.day === dayKey() || st.day === yesterdayKey()) ? `· ${st.n} days` : '';
 }
 function fmtDur(ms) {
   const h = ms / 3600e3;

@@ -30,6 +30,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:b
   transform:translateY(30px);transition:transform .25s}
 .sheet.open .ledger{transform:none}
 .hudR{display:flex;gap:8px;align-items:center}
+.streak{font-size:15px;font-style:italic;color:#8a6a36;margin-left:5px}
+.streak:empty{display:none}
 .gear{padding:4px 10px 5px;font-size:20px;line-height:1}
 .buy.on{background:#2f4a3a;border-color:#2f4a3a;color:#efe3c8}
 .cta.nudge{animation:nudge 1.6s ease-in-out infinite}
