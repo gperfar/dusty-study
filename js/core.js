@@ -4,7 +4,7 @@
 
 // ---------- config ----------
 const VW = 400, VH = 700;                 // virtual room size
-const SPAWN_MS = 3 * 3600 * 1000;         // one new web every 3 hours away
+const SPAWN_MS = 1 * 3600 * 1000;         // one new web per room every hour away (was 3 hours until Dec 2026)
 const KEY = 'cobweb-corner-v1';
 const CLEAR_BONUS = 20;
 
