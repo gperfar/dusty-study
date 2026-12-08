@@ -169,6 +169,7 @@ function draw() {
   const R = ROOMS[curRoom()], dirt = Math.min(1, webs.length / R.max);
   skyStep();
   R.draw();                                             // the room, its decorations and its light
+  if (R.under) R.under();                               // premium pieces that sit beneath the other decorations
   R.decor();
   R.light(dirt);
   drawWebs();

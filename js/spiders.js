@@ -73,11 +73,14 @@ const SPECIES = [
     hint: 'Only a truly giant web could hold this one.' },
 ];
 const SPEC = Object.fromEntries(SPECIES.map(s => [s.id, s]));
+const SPIDER_SCALE = .62;                        // size in the room (the journal draws them bigger)
 const SPIDER_CHANCE = .12, MAX_SPIDERS = 3, NEW_SPECIES_SILK = 200, RELEASE_SILK = 10;
 
 // ---------- drawing a spider (in the room, or big in the journal) ----------
 // Friendly on purpose: rounded bodies, big shiny eyes. g is any canvas context.
-function drawSpider(g, x, y, s, sp, t, alpha = 1, pencil = false) {
+// outline: a pale edge around legs and body, so even dark spiders stand out against dark wood.
+function drawSpider(g, x, y, s, sp, t, alpha = 1, pencil = false, outline = false) {
+  const EDGE = 'rgba(250,242,224,.85)';
   const c = pencil ? { abd: '#cfc2a4', mark: '#b8aa8c', head: '#cfc2a4', leg: '#b8aa8c' } : sp.col, st = sp.style;
   g.save(); g.translate(x, y); g.scale(s, s); g.globalAlpha *= alpha; g.lineCap = 'round'; g.lineJoin = 'round';
   const legLen = st === 'longleg' ? 2.5 : st === 'golden' || st === 'lynx' || st === 'zigzag' ? 1.8 : st === 'crab' ? 1.5 : st === 'tiny' || st === 'jumper' || st === 'bolas' ? 1 : 1.3;
@@ -89,7 +92,9 @@ function drawSpider(g, x, y, s, sp, t, alpha = 1, pencil = false) {
     const tw = Math.sin(t * .08 + i * 1.7 + side) * .05, len = 9 * legLen * (st === 'crab' && i < 2 ? 1.35 : 1) * (i === 3 ? .95 : 1);
     const a = ang + tw, kx = side * Math.cos(a) * len * .55 * flat, ky = Math.sin(a) * len * .55 - 4 * legLen;
     const fx = side * Math.cos(a) * len * flat, fy = Math.sin(a) * len + 3 * legLen;
-    g.strokeStyle = c.leg; g.lineWidth = lw; g.beginPath(); g.moveTo(side * 2.5, -1 + i * .8); g.lineTo(kx, ky); g.lineTo(fx, fy); g.stroke();
+    g.beginPath(); g.moveTo(side * 2.5, -1 + i * .8); g.lineTo(kx, ky); g.lineTo(fx, fy);
+    if (outline) { g.strokeStyle = EDGE; g.lineWidth = lw + 2; g.stroke(); }
+    g.strokeStyle = c.leg; g.lineWidth = lw; g.stroke();
     if (!pencil && (st === 'zigzag' || st === 'golden')) { g.strokeStyle = st === 'golden' ? '#d9b84a' : '#d9c8a8'; g.lineWidth = lw * .8; g.beginPath(); g.moveTo(kx + (fx - kx) * .35, ky + (fy - ky) * .35); g.lineTo(kx + (fx - kx) * .55, ky + (fy - ky) * .55); g.stroke(); }
     if (!pencil && st === 'lynx') { g.strokeStyle = '#2a4a24'; g.lineWidth = .5; for (let k = .3; k < 1; k += .2) { const px = kx + (fx - kx) * k, py = ky + (fy - ky) * k; g.beginPath(); g.moveTo(px, py); g.lineTo(px + side * 1.4, py - 1.4); g.stroke(); } }
   }
@@ -98,7 +103,9 @@ function drawSpider(g, x, y, s, sp, t, alpha = 1, pencil = false) {
     wolf: [6, 7.5, 7], lace: [6, 7, 7], flat: [7, 6, 6], bolas: [7.5, 7.5, 7], orb: [7.5, 8, 7.5], spiny: [7.5, 6, 6.5],
     communal: [6.5, 7, 7], lynx: [5, 8.5, 8], golden: [5, 11, 10], bark: [8, 8.5, 8] }[st];
   const ay = ab[2];
-  g.fillStyle = c.abd; g.beginPath(); g.ellipse(0, ay, ab[0], ab[1], 0, 0, PI * 2); g.fill();
+  g.fillStyle = c.abd; g.beginPath(); g.ellipse(0, ay, ab[0], ab[1], 0, 0, PI * 2);
+  if (outline) { g.strokeStyle = EDGE; g.lineWidth = 2; g.stroke(); }
+  g.fill();
   if (!pencil) {
     g.fillStyle = c.mark; g.strokeStyle = c.mark;
     if (st === 'jumper') for (const k of [-.3, .15, .6]) { g.beginPath(); g.ellipse(0, ay + k * ab[1], ab[0] * .85, 1.1, 0, 0, PI * 2); g.fill(); }
@@ -117,7 +124,9 @@ function drawSpider(g, x, y, s, sp, t, alpha = 1, pencil = false) {
   }
   // head, with big friendly eyes
   const hr = st === 'jumper' ? 5 : st === 'tiny' ? 3.2 : st === 'golden' ? 4 : 4.2;
-  g.fillStyle = c.head; g.beginPath(); g.ellipse(0, -2, hr * (st === 'flat' ? 1.3 : 1.05), hr, 0, 0, PI * 2); g.fill();
+  g.fillStyle = c.head; g.beginPath(); g.ellipse(0, -2, hr * (st === 'flat' ? 1.3 : 1.05), hr, 0, 0, PI * 2);
+  if (outline) { g.strokeStyle = EDGE; g.lineWidth = 2; g.stroke(); }
+  g.fill();
   if (!pencil) {
     const er = st === 'jumper' ? 2.2 : st === 'tiny' ? 1.3 : 1.6, ey = -3;
     g.fillStyle = '#1a1210'; g.beginPath(); g.arc(-1.9 * er / 1.6, ey, er, 0, PI * 2); g.arc(1.9 * er / 1.6, ey, er, 0, PI * 2); g.fill();
@@ -184,7 +193,7 @@ function updateSpider(w, sp) {
   sp.x += (q.x - sp.x) * .22; sp.y += (q.y + 2 - sp.y) * .22;
 }
 function spiderAt(p) {
-  for (const w of webs) { const sp = w.spider; if (sp && w.build >= 1 && Math.hypot(sp.x - p.x, sp.y - p.y) < 20) return w; }
+  for (const w of webs) { const sp = w.spider; if (sp && w.build >= 1 && Math.hypot(sp.x - p.x, sp.y - p.y) < 24) return w; }
   return null;
 }
 
@@ -253,7 +262,11 @@ function drawSpiders() {
     const sp = w.spider; if (!sp) continue;
     updateSpider(w, sp); if (!w.spider || w.build < 1) continue;
     const held = hold && hold.w === w;
-    drawSpider(ctx, sp.x, sp.y, .5 * SPEC[sp.id].size, SPEC[sp.id], held ? 0 : T + sp.ph, w.alpha);
+    const bob = held ? 0 : Math.sin(T * .05 + sp.ph) * .8, sx = sp.x, sy = sp.y + bob;
+    const halo = ctx.createRadialGradient(sx, sy + 2, 1, sx, sy + 2, 18);   // a faint glow, so they're easy to spot
+    halo.addColorStop(0, `rgba(255,244,222,${.3 * w.alpha})`); halo.addColorStop(1, 'rgba(255,244,222,0)');
+    ctx.fillStyle = halo; ctx.fillRect(sx - 18, sy - 16, 36, 36);
+    drawSpider(ctx, sx, sy, SPIDER_SCALE * SPEC[sp.id].size, SPEC[sp.id], held ? 0 : T + sp.ph, w.alpha, false, true);
     if (!hints.spider && w.alpha > .8) { seenHint('spider'); toast('A little spider! Press and hold it to catch it under a glass. It will be set free in the garden.'); }
     if (held) {                                          // the glass coming down, with a ring filling up
       const p = hold.t / HOLD_FRAMES;
@@ -261,14 +274,14 @@ function drawSpiders() {
       ctx.strokeStyle = '#d6b06a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sp.x, sp.y, 17, -PI / 2, -PI / 2 + p * PI * 2); ctx.stroke();
     }
   }
-  for (const f of fleeing) { f.x += f.vx; f.y += .35; drawSpider(ctx, f.x, f.y, .5 * SPEC[f.id].size, SPEC[f.id], T * 3 + f.ph); }
+  for (const f of fleeing) { f.x += f.vx; f.y += .35; drawSpider(ctx, f.x, f.y, SPIDER_SCALE * SPEC[f.id].size, SPEC[f.id], T * 3 + f.ph, 1, false, true); }
   fleeing = fleeing.filter(f => f.x > -20 && f.x < 420);
   if (catching) {                                        // a card slides under, then off to the garden
     const c = catching, t = c.t;
     const lift = Math.max(0, Math.min(1, (t - 16) / 50)), e = lift * lift * (3 - 2 * lift);
     const x = c.x + (c.gx - c.x) * e, y = c.y + (c.gy - c.y) * e - Math.sin(e * PI) * 30, a = 1 - Math.max(0, (t - 55) / 20);
     ctx.save(); ctx.globalAlpha = Math.max(0, a);
-    drawSpider(ctx, x, y, .5 * SPEC[c.id].size * (1 - e * .4), SPEC[c.id], 0);
+    drawSpider(ctx, x, y, SPIDER_SCALE * SPEC[c.id].size * (1 - e * .4), SPEC[c.id], 0, 1, false, true);
     drawGlass(x, y, 1);
     const slide = Math.min(1, t / 14); ctx.fillStyle = '#efe3c8'; ctx.fillRect(x - 13 + (1 - slide) * 22, y + 10, 26, 3);
     ctx.restore();

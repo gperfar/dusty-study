@@ -175,7 +175,8 @@ function drawRoom() {
   ctx.fillStyle = '#6f5c33'; ctx.beginPath(); ctx.ellipse(345, 570, 8, 6, .4, 0, PI * 2); ctx.ellipse(360, 586, 6, 9, -.3, 0, PI * 2); ctx.ellipse(346, 592, 4, 3, 0, 0, PI * 2); ctx.fill();
   ctx.fillStyle = 'rgba(255,235,190,.18)'; ctx.beginPath(); ctx.ellipse(344, 568, 9, 13, -.5, 0, PI * 2); ctx.fill();
   ctx.strokeStyle = '#b8914f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(352, 578, 26, PI * .65, PI * 2.35); ctx.stroke();
-  // pendant lamp: brass chain, green glass shade
+  // pendant lamp: brass chain, green glass shade (replaced by the crystal chandelier, if shown)
+  if (showsDecor('chandelier')) return;
   ctx.strokeStyle = '#8a6a36'; ctx.lineWidth = 1.5; ctx.setLineDash([2.5, 1.5]);
   ctx.beginPath(); ctx.moveTo(200, 40); ctx.lineTo(200, 100); ctx.stroke(); ctx.setLineDash([]);
   poly([181, 100, 219, 100, 234, 129, 166, 129], '#24503a');

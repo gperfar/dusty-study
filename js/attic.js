@@ -31,7 +31,7 @@ const ATTIC_GIANT = ATTIC_SPOTS.length;
 ATTIC_SPOTS.push(orb(60, 90, 340, 420, [24, 4], [14, 3]));      // the giant web, across the whole gable
 
 ROOMS.attic = {
-  id: 'attic', name: 'The Attic', short: 'Attic', cost: 60000, spots: ATTIC_SPOTS, giant: ATTIC_GIANT, max: 36, dusty: .45,
+  id: 'attic', name: 'The Attic', short: 'Attic', cost: 40000, spots: ATTIC_SPOTS, giant: ATTIC_GIANT, max: 36, dusty: .45,
   teaser: 'Under the roof: old trunks, forgotten treasures, and the dustiest webs in the house.',
   welcome: "The Attic is yours! It hasn't been opened in decades… the dustiest room in the house.",
 };

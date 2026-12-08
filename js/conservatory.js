@@ -30,7 +30,7 @@ const CONSERVATORY_GIANT = CONSERVATORY_SPOTS.length;
 CONSERVATORY_SPOTS.push(orb(44, 44, 356, 396, [24, 4], [14, 3]));   // the giant web, across the whole glass wall
 
 ROOMS.conservatory = {
-  id: 'conservatory', name: 'The Conservatory', short: 'Conservatory', cost: 12000, spots: CONSERVATORY_SPOTS,
+  id: 'conservatory', name: 'The Conservatory', short: 'Conservatory', cost: 8000, spots: CONSERVATORY_SPOTS,
   giant: CONSERVATORY_GIANT, max: 30, teaser: 'A Victorian glasshouse full of plants, shut up for years.',
   welcome: "The Conservatory is yours! Nobody has been in here for years… mind the dusty webs.",
 };

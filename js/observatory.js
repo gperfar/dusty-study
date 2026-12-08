@@ -32,7 +32,7 @@ const OBSERVATORY_GIANT = OBSERVATORY_SPOTS.length;
 OBSERVATORY_SPOTS.push(orb(44, 20, 356, 320, [26, 4], [14, 3]));   // the giant web, across the whole dome
 
 ROOMS.observatory = {
-  id: 'observatory', name: 'The Observatory', short: 'Observatory', cost: 100000, spots: OBSERVATORY_SPOTS,
+  id: 'observatory', name: 'The Observatory', short: 'Observatory', cost: 65000, spots: OBSERVATORY_SPOTS,
   giant: OBSERVATORY_GIANT, max: 32,
   teaser: 'The crown of the house: a domed room, a great brass telescope, and the whole sky.',
   welcome: 'The Observatory is yours! The whole sky, and a great deal of dust between you and it.',

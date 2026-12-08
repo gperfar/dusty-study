@@ -195,6 +195,7 @@ document.getElementById('doLoad').addEventListener('click', () => {
 
 // ---------- toast ----------
 const toastEl = document.getElementById('toast'); let toastTimer;
+function hideToast() { toastEl.classList.remove('show'); clearTimeout(toastTimer); }
 function toast(msg) {
   toastEl.textContent = msg; toastEl.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 4200);

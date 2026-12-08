@@ -34,7 +34,7 @@ const LIBRARY_GIANT = LIBRARY_SPOTS.length;
 LIBRARY_SPOTS.push(orb(44, 44, 356, 244, [24, 4], [13, 3]));   // the giant web, across the whole upper storey
 
 ROOMS.library = {
-  id: 'library', name: 'The Library', short: 'Library', cost: 30000, spots: LIBRARY_SPOTS,
+  id: 'library', name: 'The Library', short: 'Library', cost: 20000, spots: LIBRARY_SPOTS,
   giant: LIBRARY_GIANT, max: 32, teaser: 'Two storeys of books, a gallery, a rolling ladder and a real fire.',
   welcome: 'The Library is yours! Two storeys of books, and dust on every one of them.',
 };
