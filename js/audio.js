@@ -28,7 +28,7 @@ function flushHaptic() {
 
 // ---------- settings (kept per phone, separate from the save) ----------
 const SETTINGS_KEY = 'dusty-settings-v1';
-const settings = Object.assign({ sfx: true, rain: true, clock: true, candle: true, weather: false, spiders: true },
+const settings = Object.assign({ sfx: true, rain: true, clock: true, candle: true, weather: false, spiders: true, music: true },
   (() => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch (e) { return {}; } })());
 function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {} }
 
@@ -157,3 +157,50 @@ document.addEventListener('visibilitychange', () => {
   if (!AC) return;
   if (document.hidden) AC.suspend(); else AC.resume().catch(() => {});
 });
+
+// ---------- the gramophone: a soft, original waltz in the study ----------
+// Plays only in the study, only once the gramophone is owned and shown, and only with the music switch on.
+// Music-box notes through a muffled "old record" filter, a waltz bass, and a faint vinyl crackle.
+const WALTZ_BEAT = 60 / 84;                                // seconds per beat, three beats a bar
+const WALTZ_MELODY = [                                     // [midi note, beats]: 16 bars in A minor (48 beats)
+  [76, 3], [74, 1], [72, 1], [71, 1], [72, 2], [69, 1], [64, 3], [65, 1], [69, 1], [72, 1], [71, 2], [69, 1], [68, 1], [71, 1], [76, 1], [76, 3],
+  [76, 2], [77, 1], [79, 2], [76, 1], [74, 1], [72, 1], [74, 1], [76, 3], [72, 1], [71, 1], [69, 1], [71, 2], [74, 1], [72, 1], [71, 1], [68, 1], [69, 3]];
+const WALTZ_CHORDS = [[45, 57, 60, 64], [43, 55, 59, 62], [48, 55, 60, 64], [40, 56, 59, 64], [41, 57, 60, 65], [38, 57, 62, 65], [40, 56, 59, 64], [45, 57, 60, 64],
+  [45, 57, 60, 64], [48, 55, 60, 64], [43, 55, 59, 62], [48, 55, 60, 64], [41, 57, 60, 65], [38, 57, 62, 65], [40, 56, 59, 64], [45, 57, 60, 64]];
+const WALTZ_EVENTS = (() => { let b = 0; return WALTZ_MELODY.map(([m, d]) => { const e = { m, at: b, d }; b += d; return e; }); })();
+let music = null;
+function wantMusic() {
+  return AC && AC.state === 'running' && !document.hidden && settings.music && typeof state !== 'undefined' && state &&
+    curRoom() === 'study' && showsDecor('gramophone');
+}
+function musicNote(midi, when, dur, type, vol) {
+  const o = AC.createOscillator(), g = AC.createGain(), f = 440 * Math.pow(2, (midi - 69) / 12);
+  o.type = type; o.frequency.setValueAtTime(f, when);
+  if (type === 'triangle') { o.frequency.setValueAtTime(f * 1.003, when + .15); }        // a hint of wobble, like an old record
+  g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(vol, when + .012); g.gain.exponentialRampToValueAtTime(.0001, when + dur);
+  o.connect(g).connect(music.bus); o.start(when); o.stop(when + dur + .05);
+}
+function scheduleBar(m) {
+  const t0 = m.next, bar = m.bar, ch = WALTZ_CHORDS[bar];
+  musicNote(ch[0], t0, WALTZ_BEAT * 1.6, 'sine', .05);                                   // oom
+  for (const k of [1, 2]) for (const n of ch.slice(1)) musicNote(n, t0 + k * WALTZ_BEAT, WALTZ_BEAT * .7, 'sine', .012);   // pah, pah
+  for (const e of WALTZ_EVENTS) if (e.at >= bar * 3 && e.at < bar * 3 + 3)
+    musicNote(e.m, t0 + (e.at - bar * 3) * WALTZ_BEAT, WALTZ_BEAT * Math.max(1.1, e.d * .9), 'triangle', .045);
+  for (let i = 0; i < 4; i++) if (Math.random() < .6) burst(2500 + Math.random() * 3000, 3, .006 + Math.random() * .008, .012, 'highpass', Math.random() * WALTZ_BEAT * 3);
+  m.next += WALTZ_BEAT * 3; m.bar = (bar + 1) % 16;
+  if (m.bar === 0) m.next += WALTZ_BEAT * 3;                                              // a breath between plays
+}
+setInterval(() => {
+  if (!wantMusic()) {
+    if (music) { const m = music; music = null; if (AC) m.out.gain.setTargetAtTime(0, AC.currentTime, .35); setTimeout(() => m.out.disconnect(), 2500); }
+    return;
+  }
+  if (!music) {
+    const out = AC.createGain(), lp = AC.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 2100; lp.Q.value = .7;
+    out.gain.value = 0; out.gain.setTargetAtTime(1, AC.currentTime, .8);
+    lp.connect(out).connect(AC.destination);
+    music = { bus: lp, out, next: AC.currentTime + .4, bar: 0 };
+  }
+  while (music.next < AC.currentTime + 1.2) scheduleBar(music);
+}, 250);

@@ -231,8 +231,30 @@ function recordCatch(id) {
   const j = state.journal[id];
   if (!j) { state.journal[id] = { first: Date.now(), room: curRoom(), count: 1 }; silk += NEW_SPECIES_SILK; seenHint('spiderCaught'); }
   else { j.count++; silk += RELEASE_SILK; }
+  if (journalComplete() && !hasDecor('specimens')) { state.decor.specimens = true; completedJournal = true; }   // the reward (celebrated after the close-up)
   save();
 }
+// ---------- the reward for finding every species: a framed watercolour of all of them, in the study ----------
+let completedJournal = false;
+const journalComplete = () => SPECIES.every(s => state.journal[s.id]);
+DECOR.push({ id: 'specimens', room: 'study', name: 'Framed spider watercolours', reward: true,
+  desc: 'All fifteen species, painted in one gilt frame. Earned by finding every spider in the journal.', at: [314, 216], cost: 0 });
+function celebrateJournal() {
+  completedJournal = false; glint(); setTimeout(chime, 500);
+  celebrate(200, 260, 'Every spider found!');
+  toast('You found every spider in the journal! A framed watercolour of the whole collection now hangs in the study. ✨');
+}
+function drawSpecimenFrame() {                           // hangs where the study's portrait was, 3 across and 5 down
+  rrect(282, 178, 64, 80, 2, '#a98445'); ctx.strokeStyle = '#d6b06a'; ctx.lineWidth = 1; ctx.strokeRect(285, 181, 58, 74);
+  ctx.fillStyle = '#efe3c8'; ctx.fillRect(288, 184, 52, 68);
+  ctx.fillStyle = 'rgba(216,230,210,.6)'; ctx.beginPath(); ctx.ellipse(314, 216, 22, 30, 0, 0, PI * 2); ctx.fill();
+  SPECIES.forEach((s, i) => {
+    const x = 297 + (i % 3) * 17, y = 193 + Math.floor(i / 3) * 12.6;
+    drawSpider(ctx, x, y, .21 * (s.style === 'longleg' ? .8 : s.style === 'golden' || s.style === 'bark' ? .85 : 1), s, 0);
+  });
+  ctx.fillStyle = '#8a6a36'; ctx.fillRect(300, 254, 28, 3);
+}
+{ const under = ROOMS.study.under; ROOMS.study.under = () => { if (under) under(); if (showsDecor('specimens')) drawSpecimenFrame(); }; }
 // ---------- the catch close-up ----------
 // About 2.8 seconds: the glass comes down (clink), a card slides under, then the scene changes to the garden,
 // the glass lifts and the spider strolls off into the grass. Tap anywhere to skip.
@@ -248,6 +270,7 @@ function cineStep() {
 function endCine() {
   const c = cine; cine = null;
   if (c && c.isNew) { document.getElementById('journalBtn').classList.add('nudge'); openJournalAt(c.id); }
+  if (completedJournal) celebrateJournal();
 }
 function paperSlide() { if (AC && settings.sfx) burst(1900, 1.1, .035, .16, 'bandpass'); }
 function gardenSounds(day) {                             // birdsong by day, crickets after dark
@@ -397,7 +420,8 @@ function washCanvas(g, w, h, seed, found) {             // a soft watercolour wa
 function fmtFound(ts) { return new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }); }
 function renderJournal() {
   const found = SPECIES.filter(s => state.journal[s.id]);
-  document.getElementById('journalCount').textContent = `${found.length} of ${SPECIES.length} species found and set free.`;
+  document.getElementById('journalCount').textContent = found.length === SPECIES.length
+    ? `All ${SPECIES.length} species found and set free. ✨ Their watercolours hang in the study.` : `${found.length} of ${SPECIES.length} species found and set free.`;
   if (!journalSel) journalSel = (found[found.length - 1] || SPECIES[0]).id;
   const s = SPEC[journalSel], j = state.journal[s.id], page = document.getElementById('journalPage');
   const [big, bg] = sizedCanvas(300, 170);

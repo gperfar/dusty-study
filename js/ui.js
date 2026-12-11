@@ -28,8 +28,8 @@ function renderShop() {
     itemRow('Next room', ROOMS[next].name, ROOMS[next].teaser, 'room:' + next, ROOMS[next].cost) : '';
   // decorations, grouped by room, cheapest first
   document.getElementById('decorList').innerHTML = state.unlocked.map(room =>
-    `<h3>For ${roomLabel(room)}</h3>` + DECOR.filter(d => (d.room || 'study') === room).sort((a, b) => a.cost - b.cost).map(d =>
-    !hasDecor(d.id) ? itemRow('', d.name, d.desc, 'decor:' + d.id, d.cost, '')
+    `<h3>For ${roomLabel(room)}</h3>` + DECOR.filter(d => (d.room || 'study') === room).sort((a, b) => (a.reward ? 1e9 : a.cost) - (b.reward ? 1e9 : b.cost)).map(d =>
+    !hasDecor(d.id) ? itemRow('', d.name, d.desc, 'decor:' + d.id, d.cost, d.reward ? 'Find all 15' : '')
       : `<div class="item"><div class="info"><div class="name">${d.name}</div><div class="desc">${d.desc}</div></div>` +
         `<button class="buy ${showsDecor(d.id) ? 'on' : 'use'}" data-show="${d.id}" aria-pressed="${showsDecor(d.id)}">${showsDecor(d.id) ? 'Shown' : 'Hidden'}</button></div>`).join('')).join('');
 }
@@ -45,7 +45,7 @@ function celebrate(x, y, text) {
 function buy(key, btn) {
   const [kind, id] = key.split(':');
   const item = kind === 'tool' ? TOOLS[id].tiers[tier(id) + 1] : kind === 'room' ? ROOMS[id] : DECOR.find(d => d.id === id);
-  if (!item || (kind === 'decor' && hasDecor(id)) || (kind === 'room' && (state.unlocked.includes(id) || id !== nextLockedRoom()))) return;
+  if (!item || item.reward || (kind === 'decor' && hasDecor(id)) || (kind === 'room' && (state.unlocked.includes(id) || id !== nextLockedRoom()))) return;
   if (silk < item.cost) {
     btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake');
     btn.textContent = `${item.cost - silk} short`; setTimeout(renderShop, 1100); return;
@@ -70,7 +70,7 @@ shopEl.addEventListener('click', e => {
 
 // ---------- settings panel ----------
 const settingsEl = document.getElementById('settings');
-const SOUNDS = [['sfx', 'Sound effects', 'Snaps, sweeps and chimes.'], ['rain', 'Rain sounds', 'A soft patter, and distant thunder, whenever it rains outside.'],
+const SOUNDS = [['sfx', 'Sound effects', 'Snaps, sweeps and chimes.'], ['music', 'Gramophone music', 'A soft waltz in the study, once you own the gramophone.'], ['rain', 'Rain sounds', 'A soft patter, and distant thunder, whenever it rains outside.'],
   ['clock', 'Ticking clock', 'A slow tick-tock somewhere in the study.'], ['candle', 'Crackling candles', 'The odd pop from the wick.']];
 function renderSettings() {
   document.getElementById('soundList').innerHTML = SOUNDS.map(([k, name, desc]) =>
@@ -123,7 +123,7 @@ const HINTS_KEY = 'dusty-hints-v1';
 const hints = (() => { try { return JSON.parse(localStorage.getItem(HINTS_KEY)) || {}; } catch (e) { return {}; } })();
 function seenHint(k) { if (hints[k]) return; hints[k] = true; try { localStorage.setItem(HINTS_KEY, JSON.stringify(hints)); } catch (e) {} }
 function cheapestPrice() {
-  const prices = DECOR.filter(d => !hasDecor(d.id) && state.unlocked.includes(d.room || 'study')).map(d => d.cost);
+  const prices = DECOR.filter(d => !d.reward && !hasDecor(d.id) && state.unlocked.includes(d.room || 'study')).map(d => d.cost);
   const next = nextLockedRoom(); if (next) prices.push(ROOMS[next].cost);
   for (const id in TOOLS) { const n = TOOLS[id].tiers[tier(id) + 1]; if (n) prices.push(n.cost); }
   return prices.length ? Math.min(...prices) : Infinity;
