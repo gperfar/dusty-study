@@ -98,7 +98,7 @@ async function toggleWeather() {
   if (ok) { settings.weather = true; saveSettings(); renderWeatherRow(); await refreshWeather(true); }
   renderWeatherRow(); updateSky();
 }
-function openSettings() { if (ptr.down) return; renderSettings(); renderWeatherRow(); renderCreatureRow(); settingsEl.classList.add('open'); settingsEl.setAttribute('aria-hidden', 'false'); }
+function openSettings() { if (ptr.down) return; renderSettings(); renderWeatherRow(); renderCreatureRow(); renderSeasonRow(); settingsEl.classList.add('open'); settingsEl.setAttribute('aria-hidden', 'false'); }
 function closeSettings() { settingsEl.classList.remove('open'); settingsEl.setAttribute('aria-hidden', 'true'); }
 document.getElementById('gear').addEventListener('click', openSettings);
 document.getElementById('closeSettings').addEventListener('click', closeSettings);

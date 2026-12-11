@@ -27,7 +27,7 @@ document.querySelectorAll('#dev [data-skip]').forEach(b => b.addEventListener('c
 }));
 document.getElementById('richer').addEventListener('click', () => { silk += 1000; save(); toast('A benefactor sends 1000 silk.'); });
 document.getElementById('reset').addEventListener('click', resetProgress);
-updateSky(); refreshWeather(); spiderBootstrap();
+updateSky(); refreshWeather(); spiderBootstrap(); seasonNote();
 requestAnimationFrame(frame);
 
 // Offline support: only possible over https or on localhost.

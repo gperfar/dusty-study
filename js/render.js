@@ -171,6 +171,7 @@ function draw() {
   R.draw();                                             // the room, its decorations and its light
   if (R.under) R.under();                               // premium pieces that sit beneath the other decorations
   R.decor();
+  if (R.festive && festiveOn()) R.festive();            // December touches (seasonal.js)
   R.light(dirt);
   drawWebs();
   drawSpiders();
