@@ -402,9 +402,9 @@ function drawMoreDecor() {
     ctx.strokeStyle = '#7a2a2e'; ctx.lineWidth = .5; ctx.beginPath(); ctx.moveTo(cx - Math.sin(sec) * 2.5, cy + Math.cos(sec) * 2.5); ctx.lineTo(cx + Math.sin(sec) * 11.5, cy - Math.cos(sec) * 11.5); ctx.stroke();
     ctx.fillStyle = '#b8914f'; ctx.beginPath(); ctx.arc(cx, cy, 1.4, 0, PI * 2); ctx.fill();
   }
-  if (showsDecor('ivy')) {                                // trailing ivy spilling down the side of the bookcase
+  if (showsDecor('ivy')) {                                // trailing ivy in a little pot on the bookcase, spilling down its side
     const sw = Math.sin(T * .012) * .8;
-    const vines = [[121, 122, 128, 170, 124, 236], [118, 124, 112, 160, 118, 198], [124, 121, 136, 150, 131, 182]];
+    const vines = [[125, 108, 136, 160, 126, 236], [121, 110, 116, 150, 119, 198], [127, 107, 142, 136, 133, 182]];
     for (const [x0, y0, cx1, cy1, x1, y1] of vines) {
       ctx.strokeStyle = '#3f5f36'; ctx.lineWidth = 1.1;
       ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx1 + sw, cy1, x1 + sw * 1.5, y1); ctx.stroke();
@@ -416,6 +416,14 @@ function drawMoreDecor() {
         ctx.beginPath(); ctx.ellipse(0, -1.6, 1.6, 2.4, 0, 0, PI * 2); ctx.ellipse(-1.7, 0, 1.5, 1.8, -.6, 0, PI * 2); ctx.ellipse(1.7, 0, 1.5, 1.8, .6, 0, PI * 2); ctx.fill();
         ctx.restore();
       }
+    }
+    poly([112, 108, 128, 108, 126, 120, 114, 120], '#a95f3b');                          // its terracotta pot
+    ctx.fillStyle = '#b8714a'; ctx.fillRect(111, 105.5, 18, 3.5);
+    ctx.fillStyle = 'rgba(255,230,200,.15)'; ctx.fillRect(115, 109, 2, 10);
+    for (const [lx, ly, r] of [[116, 104, .3], [121, 102, -.4], [126, 104, .7], [119, 106, -.9], [124, 106, 1.2]]) {   // a mound of leaves on top
+      ctx.save(); ctx.translate(lx + sw * .3, ly); ctx.rotate(r); ctx.fillStyle = (lx + ly) % 2 ? '#4f7a45' : '#3f6a3a';
+      ctx.beginPath(); ctx.ellipse(0, -1.6, 1.7, 2.5, 0, 0, PI * 2); ctx.ellipse(-1.8, 0, 1.6, 1.9, -.6, 0, PI * 2); ctx.ellipse(1.8, 0, 1.6, 1.9, .6, 0, PI * 2); ctx.fill();
+      ctx.restore();
     }
   }
   if (showsDecor('telescope')) {                          // brass telescope on a tripod, aimed at the window

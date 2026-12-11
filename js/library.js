@@ -249,6 +249,14 @@ function drawLibraryDecor() {
       }
     }
     ctx.fillStyle = '#4f7a45'; for (let x = 44; x < 358; x += 7) { ctx.beginPath(); ctx.ellipse(x, 244 + (x % 3), 2.6, 1.7, (x % 5) * .5, 0, PI * 2); ctx.fill(); }
+    for (const x0 of [42, 322]) {                         // planter boxes at either end of the rail, where the ivy grows from
+      rrect(x0, 230, 36, 14, 1.5, '#5a3824'); ctx.fillStyle = '#7a5236'; ctx.fillRect(x0, 230, 36, 1.5);
+      ctx.fillStyle = '#b8914f'; ctx.fillRect(x0 + 3, 236, 2, 2); ctx.fillRect(x0 + 31, 236, 2, 2);
+      for (let k = 0; k < 9; k++) {
+        ctx.fillStyle = k % 3 ? '#4f7a45' : '#3f6a3a';
+        ctx.beginPath(); ctx.ellipse(x0 + 3 + k * 3.8, 228 - (k % 3) * 2.5, 3, 2, (k % 4) * .6, 0, PI * 2); ctx.fill();
+      }
+    }
   }
   if (showsDecor('candelabra')) {                        // a brass candelabra on the mantelpiece
     ctx.fillStyle = '#b8914f'; ctx.beginPath(); ctx.ellipse(200, 375, 9, 2.4, 0, 0, PI * 2); ctx.fill(); ctx.fillRect(198.6, 360, 2.8, 15);
