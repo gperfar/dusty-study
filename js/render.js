@@ -183,4 +183,5 @@ function draw() {
   const hud = silk + '|' + clean + '|' + streakText() + '|' + curRoom() + '|' + state.unlocked.map(webCount).join();
   if (hud !== lastHud) { lastHud = hud; silkEl.textContent = fmtSilk(silk); cleanEl.textContent = clean + '% tidy'; streakEl.textContent = streakText(); checkShopHint(); renderRoomTabs(); }
   drawGhostHand();
+  drawCine();                                           // the spider-catching close-up, over everything
 }

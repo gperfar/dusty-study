@@ -136,7 +136,7 @@ function checkShopHint() {
 // The ghost hand: shows the press-and-sweep gesture over a web until the first thread is caught.
 let ghostWeb = null;
 function drawGhostHand() {
-  if (hints.swipe || ptr.down || !webs.length || settingsEl.classList.contains('open') || shopEl.classList.contains('open')) return;
+  if (hints.swipe || ptr.down || cine || !webs.length || settingsEl.classList.contains('open') || shopEl.classList.contains('open')) return;
   if (!ghostWeb || !webs.includes(ghostWeb)) {
     ghostWeb = webs.reduce((best, w) => { const h = w.P[0], d = Math.hypot(h.x - 200, h.y - 300);
       return !best || d < best.d ? { w, d } : best; }, null).w;

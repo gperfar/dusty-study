@@ -188,7 +188,7 @@ function release() {
 // ---------- input ----------
 function toV(e) { return { x: (e.clientX - OX) / S, y: (e.clientY - OY) / S }; }
 cv.addEventListener('pointerdown', e => {
-  audio(); cv.setPointerCapture(e.pointerId); hideToast();   // a message never sits over what you're sweeping
+  audio(); try { cv.setPointerCapture(e.pointerId); } catch (err) {} hideToast();   // capture can fail for odd pointers; never let it stop a tap   // a message never sits over what you're sweeping
   const p = toV(e);
   if (spiderPointerDown(p)) return;                    // pressing on a spider: hold to catch it
   ptr.x = p.x; ptr.y = p.y; ptr.down = true; if (vacuum()) humStart(); sweep(p.x, p.y, p.x, p.y);

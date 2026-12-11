@@ -140,8 +140,8 @@ function drawSpider(g, x, y, s, sp, t, alpha = 1, pencil = false, outline = fals
 }
 
 // ---------- spiders living on webs ----------
-let fleeing = [], hold = null, catching = null;
-const HOLD_FRAMES = 38;                                  // about 0.6 s of pressing and holding
+let fleeing = [], hold = null, cine = null;
+const HOLD_FRAMES = 21;                                  // about 0.35 s of pressing and holding
 function spidersIn(room) {
   return room === curRoom() ? webs.filter(w => w.spider).length : roomData(room).webs.filter(o => o.spider).length;
 }
@@ -199,7 +199,8 @@ function spiderAt(p) {
 
 // ---------- press and hold to catch; moving turns it back into a sweep ----------
 function spiderPointerDown(p) {
-  if (!settings.spiders || catching) return false;
+  if (cine) { endCine(); return true; }                 // a tap skips the close-up
+  if (!settings.spiders) return false;
   const w = spiderAt(p); if (!w) return false;
   hold = { w, x: p.x, y: p.y, t: 0 }; return true;
 }
@@ -216,30 +217,47 @@ function spiderStep() {
     if (!webs.includes(hold.w) || !hold.w.spider) hold = null;
     else if (++hold.t >= HOLD_FRAMES) { startCatch(hold.w); hold = null; }
   }
-  if (catching && ++catching.t > 75) catching = null;
+  if (cine) cineStep();
 }
+// Caught! The finger can lift: a short close-up plays away from where it was (see drawCine).
 function startCatch(w) {
   const sp = w.spider; w.spider = null;
-  const g = ROOMS[curRoom()].garden || [200, 160];
-  catching = { id: sp.id, x: sp.x, y: sp.y, gx: g[0], gy: g[1], t: 0, ph: sp.ph };
-  clink(); buzz(20, true);
+  const isNew = !state.journal[sp.id];
+  buzz(20, true);
+  cine = { id: sp.id, t: 0, isNew, ph: sp.ph, cy: sp.y > 330 ? 215 : 465, day: SKY.cur.day };
   recordCatch(sp.id);
 }
 function recordCatch(id) {
-  const s = SPEC[id], j = state.journal[id];
-  if (!j) {
-    state.journal[id] = { first: Date.now(), room: curRoom(), count: 1 };
-    silk += NEW_SPECIES_SILK; glint(); seenHint('spiderCaught');
-    setTimeout(() => {
-      celebrate(200, 260, 'A new species!');
-      toast(`A new page in the journal: the ${s.name}! Set free in the garden. +${NEW_SPECIES_SILK} silk`);
-      document.getElementById('journalBtn').classList.add('nudge');
-    }, 500);
-  } else {
-    j.count++; silk += RELEASE_SILK;
-    setTimeout(() => floaters.push({ x: catching ? catching.x : 200, y: (catching ? catching.y : 200) - 20, text: `Set free! +${RELEASE_SILK}`, life: 1 }), 400);
-  }
+  const j = state.journal[id];
+  if (!j) { state.journal[id] = { first: Date.now(), room: curRoom(), count: 1 }; silk += NEW_SPECIES_SILK; seenHint('spiderCaught'); }
+  else { j.count++; silk += RELEASE_SILK; }
   save();
+}
+// ---------- the catch close-up ----------
+// About 2.8 seconds: the glass comes down (clink), a card slides under, then the scene changes to the garden,
+// the glass lifts and the spider strolls off into the grass. Tap anywhere to skip.
+const CINE_LEN = 170, CINE_GARDEN = 80;
+function cineStep() {
+  const c = cine, t = ++c.t;
+  if (t === 26) clink();
+  if (t === 40) paperSlide();
+  if (t === CINE_GARDEN + 6) gardenSounds(c.day);
+  if (t === CINE_GARDEN + 40 && c.isNew) glint();
+  if (t >= CINE_LEN) endCine();
+}
+function endCine() {
+  const c = cine; cine = null;
+  if (c && c.isNew) { document.getElementById('journalBtn').classList.add('nudge'); openJournalAt(c.id); }
+}
+function paperSlide() { if (AC && settings.sfx) burst(1900, 1.1, .035, .16, 'bandpass'); }
+function gardenSounds(day) {                             // birdsong by day, crickets after dark
+  if (!AC || !settings.sfx) return;
+  if (day > .4) for (let i = 0; i < 3; i++) {
+    const t = AC.currentTime + i * .16 + Math.random() * .05, o = AC.createOscillator(), g = AC.createGain(), f = 2600 + Math.random() * 900;
+    o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.35, t + .07); o.frequency.exponentialRampToValueAtTime(f * .95, t + .12);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.03, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + .13);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + .15);
+  } else for (let i = 0; i < 6; i++) burst(4300, 22, .012, .03, 'bandpass', i * .055 + (i > 2 ? .25 : 0));
 }
 function clink() {                                       // the glass meeting the wall
   if (!AC || !settings.sfx) return;
@@ -268,25 +286,94 @@ function drawSpiders() {
     ctx.fillStyle = halo; ctx.fillRect(sx - 18, sy - 16, 36, 36);
     drawSpider(ctx, sx, sy, SPIDER_SCALE * SPEC[sp.id].size, SPEC[sp.id], held ? 0 : T + sp.ph, w.alpha, false, true);
     if (!hints.spider && w.alpha > .8) { seenHint('spider'); toast('A little spider! Press and hold it to catch it under a glass. It will be set free in the garden.'); }
-    if (held) {                                          // the glass coming down, with a ring filling up
+    if (held) {                                          // a big ring fills up around the finger, so it peeks out on every side
       const p = hold.t / HOLD_FRAMES;
-      drawGlass(sp.x, sp.y - 26 * (1 - p), .35 + .65 * p);
-      ctx.strokeStyle = '#d6b06a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sp.x, sp.y, 17, -PI / 2, -PI / 2 + p * PI * 2); ctx.stroke();
+      ctx.lineWidth = 4.5; ctx.strokeStyle = 'rgba(239,229,204,.35)'; ctx.beginPath(); ctx.arc(sp.x, sp.y, 36, 0, PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#e8c77a'; ctx.beginPath(); ctx.arc(sp.x, sp.y, 36, -PI / 2, -PI / 2 + p * PI * 2); ctx.stroke();
     }
   }
   for (const f of fleeing) { f.x += f.vx; f.y += .35; drawSpider(ctx, f.x, f.y, SPIDER_SCALE * SPEC[f.id].size, SPEC[f.id], T * 3 + f.ph, 1, false, true); }
   fleeing = fleeing.filter(f => f.x > -20 && f.x < 420);
-  if (catching) {                                        // a card slides under, then off to the garden
-    const c = catching, t = c.t;
-    const lift = Math.max(0, Math.min(1, (t - 16) / 50)), e = lift * lift * (3 - 2 * lift);
-    const x = c.x + (c.gx - c.x) * e, y = c.y + (c.gy - c.y) * e - Math.sin(e * PI) * 30, a = 1 - Math.max(0, (t - 55) / 20);
-    ctx.save(); ctx.globalAlpha = Math.max(0, a);
-    drawSpider(ctx, x, y, SPIDER_SCALE * SPEC[c.id].size * (1 - e * .4), SPEC[c.id], 0, 1, false, true);
-    drawGlass(x, y, 1);
-    const slide = Math.min(1, t / 14); ctx.fillStyle = '#efe3c8'; ctx.fillRect(x - 13 + (1 - slide) * 22, y + 10, 26, 3);
+}
+
+// The close-up, drawn over the room in a round window away from where the finger was.
+function drawCine() {
+  if (!cine) return;
+  const c = cine, t = c.t, sp = SPEC[c.id], ease = x => x * x * (3 - 2 * x);
+  const k = Math.min(1, t / 12) * (1 - Math.max(0, (t - (CINE_LEN - 14)) / 14));
+  const cx = 200, cy = c.cy, R = 108 * ease(k);
+  ctx.save();
+  ctx.fillStyle = `rgba(12,8,6,${.55 * k})`; ctx.fillRect(-60, -60, VW + 120, VH + 120);
+  if (R > 2) {
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, PI * 2); ctx.clip();
+    if (t < CINE_GARDEN) cineIndoor(cx, cy, t, sp, c); else cineGarden(cx, cy, t - CINE_GARDEN, sp, c);
+    const f = 1 - Math.abs(t - CINE_GARDEN) / 10;                         // a soft flash as the scene changes
+    if (f > 0) { ctx.fillStyle = `rgba(255,248,232,${f * .9})`; ctx.fillRect(cx - R, cy - R, R * 2, R * 2); }
     ctx.restore();
-    if (t === 30) floaters.push({ x: c.gx, y: c.gy - 14, text: 'Off to the garden', life: 1 });
+    ctx.strokeStyle = '#b8914f'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(cx, cy, R, 0, PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(239,227,200,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, R + 5, 0, PI * 2); ctx.stroke();
   }
+  if (t > CINE_GARDEN + 14) {                                              // the caption
+    const a = Math.min(1, (t - CINE_GARDEN - 14) / 12) * k, below = cy < 350, y0 = below ? cy + 108 + 34 : cy - 108 - 46;
+    ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#1a1210';
+    const line = (txt, y, font, col) => { ctx.font = font; ctx.strokeText(txt, cx, y); ctx.fillStyle = col; ctx.fillText(txt, cx, y); };
+    if (c.isNew) line('A new species for the journal!', y0 - 22, 'italic 600 15px "EB Garamond", Georgia, serif', '#e8c77a');
+    line(sp.name, y0, '600 21px "EB Garamond", Georgia, serif', '#efe5cc');
+    line(`Set free in the garden · +${c.isNew ? NEW_SPECIES_SILK : RELEASE_SILK} silk`, y0 + 22, 'italic 600 16px "EB Garamond", Georgia, serif', '#d6b06a');
+    ctx.globalAlpha = a * .55; line('tap to skip', y0 + 42, 'italic 13px "EB Garamond", Georgia, serif', '#efe5cc');
+  }
+  ctx.restore();
+}
+function bigGlass(x, y, s, a) { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); drawGlass(0, 0, a); ctx.restore(); }
+function cineIndoor(cx, cy, t, sp, c) {                  // the spider on its web; the glass comes down, a card slides under
+  const g = ctx.createRadialGradient(cx, cy - 20, 10, cx, cy, 120); g.addColorStop(0, '#5a4030'); g.addColorStop(1, '#24170f');
+  ctx.fillStyle = g; ctx.fillRect(cx - 120, cy - 120, 240, 240);
+  ctx.strokeStyle = 'rgba(236,230,214,.45)'; ctx.lineWidth = .8;          // the web behind it
+  for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2 + .2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * 120, cy + Math.sin(a) * 120); ctx.stroke(); }
+  for (let r = 22; r < 120; r += 18) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, PI * 2); ctx.stroke(); }
+  const s = 2.6 * Math.min(1.15, sp.size), lift = t > 56 ? ease01((t - 56) / 20) * 16 : 0;
+  const gy = cy + 4 - 150 * (1 - ease01(Math.min(1, t / 26))) - lift;     // the glass descends, lands at t = 26
+  drawSpider(ctx, cx, cy + 4 - lift, s, sp, t < 26 ? t * 2 + c.ph : 0);
+  bigGlass(cx, gy, 3.4, 1);
+  if (t > 34) {                                                            // the card slides in under the rim
+    const p = ease01(Math.min(1, (t - 34) / 20)), x = cx + 130 * (1 - p);
+    ctx.fillStyle = '#efe3c8'; ctx.fillRect(x - 40, cy + 4 + 37 - lift, 80, 6);
+    ctx.fillStyle = 'rgba(90,62,43,.35)'; ctx.fillRect(x - 40, cy + 4 + 43 - lift, 80, 1.5);
+  }
+}
+function cineGarden(cx, cy, tg, sp, c) {                 // set down on the grass; the glass lifts; off it strolls
+  const C = SKY.cur;
+  const sky = ctx.createLinearGradient(0, cy - 110, 0, cy + 20); sky.addColorStop(0, rgb(C.top)); sky.addColorStop(1, rgb(C.bot));
+  ctx.fillStyle = sky; ctx.fillRect(cx - 120, cy - 120, 240, 240);
+  if (C.sun > .1) { ctx.fillStyle = rgb([255, 247, 222], C.sun); ctx.beginPath(); ctx.arc(cx + 52, cy - 58, 12, 0, PI * 2); ctx.fill(); }
+  if (C.moon > .1) { ctx.fillStyle = rgb([241, 230, 200], C.moon); ctx.beginPath(); ctx.arc(cx + 52, cy - 58, 10, 0, PI * 2); ctx.fill(); }
+  if (C.stars > .1) { const R = rng(55); ctx.fillStyle = rgb([233, 225, 204], C.stars); for (let i = 0; i < 18; i++) { ctx.beginPath(); ctx.arc(cx - 100 + R() * 200, cy - 100 + R() * 80, .9, 0, PI * 2); ctx.fill(); } }
+  const day = C.day, hedge = mix([22, 40, 28], [70, 120, 70], day), grass = mix([30, 52, 34], [96, 150, 82], day);
+  ctx.fillStyle = rgb(hedge); for (let x = cx - 130; x < cx + 140; x += 30) { ctx.beginPath(); ctx.ellipse(x, cy - 2, 22, 26, 0, 0, PI * 2); ctx.fill(); }
+  ctx.fillStyle = rgb(grass); ctx.fillRect(cx - 120, cy + 10, 240, 120);
+  for (const [fx, fy, col] of [[-70, 40, '#e38aa0'], [-40, 66, '#f2d24a'], [58, 46, '#efe5cc'], [84, 70, '#9a86c4'], [-90, 78, '#f2d24a']]) {
+    ctx.fillStyle = col; ctx.globalAlpha = .4 + .6 * day; ctx.beginPath(); ctx.arc(cx + fx, cy + fy, 3, 0, PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+  }
+  const s = 2.6 * Math.min(1.15, sp.size), ground = cy + 30;
+  const land = ease01(Math.min(1, tg / 14)), walk = Math.max(0, tg - 22);
+  const sx = cx + walk * 1.7, sy = ground - 70 * (1 - land) - (walk ? Math.abs(Math.sin(walk * .5)) * 1.2 : 0);
+  ctx.globalAlpha = Math.max(0, 1 - Math.max(0, walk - 38) / 18);
+  drawSpider(ctx, sx, sy, s, sp, walk ? walk * 6 : 0);
+  ctx.globalAlpha = 1;
+  if (tg < 34) {                                                           // the glass and card, then lifted away
+    const up = tg > 14 ? ease01((tg - 14) / 20) : 0;
+    bigGlass(cx, sy - up * 120, 3.4, 1 - up);
+    if (tg < 22) { ctx.fillStyle = '#efe3c8'; ctx.fillRect(cx - 40 - (tg > 14 ? (tg - 14) * 12 : 0), sy + 37, 80, 6); }
+  }
+  ctx.strokeStyle = rgb(mix(grass, [20, 40, 20], .35)); ctx.lineWidth = 1.6;                 // blades of grass in front
+  for (let x = cx - 110; x < cx + 120; x += 7) { const h = 8 + (x * 7 % 9); ctx.beginPath(); ctx.moveTo(x, ground + 20); ctx.quadraticCurveTo(x + 2, ground + 20 - h * .6, x + 4 + Math.sin(T * .03 + x) * 1.5, ground + 20 - h); ctx.stroke(); }
+}
+const ease01 = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+function openJournalAt(id) {                             // new species: the journal opens on its fresh page
+  if (ptr.down) return;
+  document.getElementById('journalBtn').classList.remove('nudge');
+  journalSel = id; renderJournal(); journalEl.classList.add('open'); journalEl.setAttribute('aria-hidden', 'false');
+  const art = document.querySelector('#journalPage .jart'); if (art) { art.classList.remove('pasted'); void art.offsetWidth; art.classList.add('pasted'); }
 }
 
 // ---------- the journal ----------
