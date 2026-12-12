@@ -157,6 +157,33 @@ function drawFx() {
   ctx.globalAlpha = 1;
 }
 
+// ---------- moving between rooms: the old room slides away as the next one slides in, in the order of the tabs ----------
+const PAN_LEN = 34, calm = matchMedia('(prefers-reduced-motion: reduce)');
+let roomPan = null;
+function startRoomPan(from, to) {
+  if (calm.matches || !cv.width) { roomFade = 1; return; }
+  const snap = document.createElement('canvas'); snap.width = cv.width; snap.height = cv.height;
+  snap.getContext('2d').drawImage(cv, 0, 0);            // the last frame of the room you're leaving
+  roomPan = { snap, t: 0, dir: ROOM_ORDER.indexOf(to) > ROOM_ORDER.indexOf(from) ? 1 : -1 };
+}
+const easeInOut = x => x < .5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
+function panOffset() { return roomPan ? roomPan.dir * VW * (1 - easeInOut(Math.min(1, roomPan.t / PAN_LEN))) : 0; }
+// Drawn after the new room (which was shifted by panOffset), inside the room's clip.
+function drawRoomPan() {
+  const p = roomPan, e = easeInOut(Math.min(1, p.t / PAN_LEN)), off = panOffset();
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1 - e * .35;                        // the room you leave dims a little as it goes
+  const k = DPR * S;                                    // only the room itself, not the margin around it
+  ctx.drawImage(p.snap, DPR * OX, DPR * OY, VW * k, VH * k, DPR * OX - p.dir * e * VW * k, DPR * OY, VW * k, VH * k);
+  ctx.restore();
+  const seam = p.dir > 0 ? off : VW + off;
+  const g = ctx.createLinearGradient(seam - 14, 0, seam + 14, 0);
+  g.addColorStop(0, 'rgba(10,7,5,0)'); g.addColorStop(.5, 'rgba(10,7,5,.75)'); g.addColorStop(1, 'rgba(10,7,5,0)');
+  ctx.fillStyle = g; ctx.fillRect(seam - 14, 0, 28, VH);
+  ctx.fillStyle = 'rgba(184,145,79,.45)'; ctx.fillRect(seam - .75, 0, 1.5, VH);
+  if (++p.t > PAN_LEN) roomPan = null;
+}
+
 // Big numbers are shortened in the top bar (the shop shows the full amount): 9,850 / 12.5k / 298k / 1.2M.
 const fmtSilk = n => n < 10000 ? String(n) : n < 1e6 ? (n / 1000).toFixed(n < 1e5 ? 1 : 0).replace(/\.0$/, '') + 'k' : (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
 const silkEl = document.getElementById('silkN'), cleanEl = document.getElementById('clean'), streakEl = document.getElementById('streak');
@@ -168,13 +195,18 @@ function draw() {
   ctx.save(); ctx.beginPath(); ctx.roundRect(0, 0, VW, VH, 6); ctx.clip();
   const R = ROOMS[curRoom()], dirt = Math.min(1, webs.length / R.max);
   skyStep();
+  const pan = panOffset(); if (pan) { ctx.save(); ctx.translate(pan, 0); }
   R.draw();                                             // the room, its decorations and its light
   if (R.under) R.under();                               // premium pieces that sit beneath the other decorations
   R.decor();
   if (R.festive && festiveOn()) R.festive();            // December touches (seasonal.js)
   R.light(dirt);
+  drawPaper();                                          // the painterly paper texture (finish.js)
+  drawLife();                                           // a moth, a butterfly (life.js)
   drawWebs();
   drawSpiders();
+  if (pan) ctx.restore();
+  if (roomPan) drawRoomPan();
   if (roomFade > 0) { ctx.fillStyle = `rgba(21,16,14,${roomFade})`; ctx.fillRect(0, 0, VW, VH); roomFade = Math.max(0, roomFade - .05); }
   ctx.restore();
   ctx.strokeStyle = 'rgba(184,145,79,.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(-3, -3, VW + 6, VH + 6, 8); ctx.stroke();

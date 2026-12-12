@@ -112,6 +112,7 @@ function drawConservatory() {
   }
   ctx.strokeStyle = 'rgba(70,40,25,.25)'; ctx.lineWidth = .8;
   for (const y of FLOOR_ROWS) { const t = (y - 520) / 180; ctx.beginPath(); ctx.moveTo(200 - 160 * (1 + .25 * t), y); ctx.lineTo(200 + 160 * (1 + .25 * t), y); ctx.stroke(); }
+  floorEdge(); contactShadows('conservatory');
 
   drawPalm();
   drawBench();
@@ -187,7 +188,7 @@ function drawPottingTable() {                            // a weathered potting 
   ctx.fillStyle = '#5a3a26'; ctx.fillRect(266, 478, 6, 52); ctx.fillRect(344, 478, 6, 52);
   rrect(264, 508, 88, 5, 1, '#6b4a2a');
   drawPot(282, 507, 13, '#a95f3b'); drawPot(300, 507, 13, '#8f4c33'); drawPot(291, 499, 11, '#b8714a');   // stacked spare pots
-  rrect(260, 470, 96, 9, 1.5, '#7a5236'); ctx.fillStyle = 'rgba(255,220,180,.15)'; ctx.fillRect(262, 470, 92, 1.5);
+  rrect(260, 470, 96, 9, 1.5, '#7a5236'); woodGrain(260, 471, 96, 8, 601); ctx.fillStyle = 'rgba(255,220,180,.15)'; ctx.fillRect(262, 470, 92, 1.5);
   for (const x of [274, 296]) {
     drawPot(x, 470, 14, '#a95f3b');
     ctx.strokeStyle = '#4f7a45'; ctx.lineWidth = 1;
@@ -222,8 +223,9 @@ function drawConservatoryLight(dirt) {
   ctx.fillStyle = rgb(C.room, C.roomA * 1.1); ctx.fillRect(0, 0, VW, VH);                     // daylight from every side
   for (const [x0, x1] of [[90, 140], [190, 240], [290, 330]]) {                               // soft shafts of sun through the glass
     const g = ctx.createLinearGradient(0, 60, 0, 680);
-    g.addColorStop(0, rgb(C.beam, C.beamA * .55)); g.addColorStop(1, rgb(C.beam, 0));
-    poly([x0, 60, x1, 60, x1 - 60, 680, x0 - 80, 680], g);
+    const bc = beamCol(), lean = -70 - SUN.slant * 110;
+    g.addColorStop(0, rgb(bc, C.beamA * .55)); g.addColorStop(1, rgb(bc, 0));
+    poly([x0, 60, x1, 60, x1 + lean + 10, 680, x0 + lean - 10, 680], g);
   }
   let r = ctx.createRadialGradient(200, 130, 3, 200, 150, 170);                                // the lantern, mostly after dark
   r.addColorStop(0, `rgba(255,190,110,${(.1 + .22 * night) * fl})`); r.addColorStop(1, 'rgba(255,190,110,0)');

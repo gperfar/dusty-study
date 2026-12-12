@@ -80,8 +80,10 @@ function drawObservatory() {
   poly([40, 520, 360, 520, 400, 700, 0, 700], '#3a281c');
   ctx.strokeStyle = 'rgba(0,0,0,.32)'; ctx.lineWidth = 1;
   for (let i = 1; i < 8; i++) { const x = 40 + i * 40; ctx.beginPath(); ctx.moveTo(x, 520); ctx.lineTo(200 + (x - 200) * 1.25, 700); ctx.stroke(); }
+  woodFloor(8, 74);
   ctx.strokeStyle = '#b8914f'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.ellipse(200, 556, 120, 26, 0, 0, PI * 2); ctx.stroke();
   ctx.strokeStyle = 'rgba(184,145,79,.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(200, 556, 104, 20, 0, 0, PI * 2); ctx.stroke();
+  contactShadows('observatory');
 
   drawDesk();
   drawTelescope();
@@ -113,7 +115,7 @@ function drawTelescope() {                               // the great brass tele
 }
 function drawOrrery() {                                  // a brass orrery on a little table; the planets really orbit
   ctx.fillStyle = '#2a1a11'; ctx.fillRect(272, 544, 5, 56); ctx.fillRect(343, 544, 5, 56);
-  rrect(266, 538, 88, 8, 2, '#5a3824'); ctx.fillStyle = '#7a5236'; ctx.fillRect(266, 538, 88, 1.5);
+  rrect(266, 538, 88, 8, 2, '#5a3824'); woodGrain(266, 539, 88, 7, 502); ctx.fillStyle = '#7a5236'; ctx.fillRect(266, 538, 88, 1.5);
   const cx = 310, cy = 506;
   ctx.fillStyle = '#8a6a36'; ctx.fillRect(308.5, 512, 3, 26); ctx.beginPath(); ctx.ellipse(310, 537, 12, 2.5, 0, 0, PI * 2); ctx.fill();
   const orbits = [[12, 3.2, '#a8a8b0', .05], [20, 3.6, '#e8c77a', .032], [29, 4, '#6a9ac8', .022], [38, 3.4, '#c86a4a', .014]];
@@ -128,7 +130,7 @@ function drawOrrery() {                                  // a brass orrery on a 
 }
 function drawDesk() {                                    // a writing desk with the observation log
   ctx.fillStyle = '#2a1a11'; ctx.fillRect(48, 554, 5, 52); ctx.fillRect(124, 554, 5, 52);
-  rrect(44, 546, 90, 9, 1.5, '#5a3824'); ctx.fillStyle = '#7a5236'; ctx.fillRect(44, 546, 90, 1.5);
+  rrect(44, 546, 90, 9, 1.5, '#5a3824'); woodGrain(44, 547, 90, 8, 501); ctx.fillStyle = '#7a5236'; ctx.fillRect(44, 546, 90, 1.5);
   poly([60, 545, 84, 541, 84, 545, 61, 547], '#e9dcbc'); poly([84, 541, 108, 545, 107, 547, 84, 545], '#ddd0ae');
   ctx.strokeStyle = 'rgba(80,60,40,.5)'; ctx.lineWidth = .5; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(64, 545 - i * .6); ctx.lineTo(80, 542.5 - i * .6); ctx.stroke(); }
   rrect(112, 538, 6, 8, 2, '#1a1414');

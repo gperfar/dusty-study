@@ -84,7 +84,9 @@ function drawAttic() {
   poly([40, 520, 360, 520, 400, 700, 0, 700], '#5a3e2a');
   ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 1;
   for (let i = 1; i < 6; i++) { const x = 40 + i * 53; ctx.beginPath(); ctx.moveTo(x, 520); ctx.lineTo(200 + (x - 200) * 1.25, 700); ctx.stroke(); }
+  woodFloor(6, 73, 1.3);
   for (const [x, y] of [[96, 560], [230, 610], [310, 660], [150, 680]]) { ctx.fillStyle = 'rgba(30,18,10,.4)'; ctx.beginPath(); ctx.arc(x, y, 1.3, 0, PI * 2); ctx.fill(); }
+  contactShadows('attic');
 
   drawTrunks();
   drawPaintingsStack();
@@ -96,7 +98,7 @@ function drawAttic() {
 }
 function drawTrunks() {                                  // two old travel trunks, one on top of the other
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(48, 518, 88, 4);
-  rrect(48, 470, 86, 50, 3, '#5a3020');
+  rrect(48, 470, 86, 50, 3, '#5a3020'); woodGrain(48, 480, 86, 38, 401);
   ctx.beginPath(); ctx.moveTo(48, 478); ctx.quadraticCurveTo(91, 456, 134, 478); ctx.lineTo(134, 482); ctx.lineTo(48, 482); ctx.closePath(); ctx.fillStyle = '#6b3a26'; ctx.fill();
   ctx.fillStyle = '#3a2016'; ctx.fillRect(64, 466, 7, 54); ctx.fillRect(111, 466, 7, 54);
   ctx.fillStyle = '#b8914f'; for (const [x, y] of [[48, 470], [128, 470], [48, 514], [128, 514]]) ctx.fillRect(x, y, 6, 6);
@@ -138,8 +140,15 @@ function drawAtticLight(dirt) {
   const C = SKY.cur, fl = flick();
   ctx.save();
   const g = ctx.createLinearGradient(0, 160, 0, 640);                                         // a round patch of light falling from the window
-  g.addColorStop(0, rgb(C.beam, C.beamA * 1.1)); g.addColorStop(1, rgb(C.beam, 0));
-  poly([176, 150, 224, 150, 280, 640, 130, 640], g);
+  const bc = beamCol(), lx = 205 - SUN.slant * 120, ly = 600 + SUN.low * 50;
+  g.addColorStop(0, rgb(bc, C.beamA * 1.1)); g.addColorStop(1, rgb(bc, C.beamA * .2));
+  poly([176, 150, 224, 150, lx + 40, ly, lx - 40, ly], g);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = rgb(bc, C.beamA * .8);                 // the window's round patch, crossed by its glazing bars
+  for (let q = 0; q < 4; q++) {
+    const a0 = q * PI / 2, ox = Math.cos(a0 + PI / 4) * 2, oy = Math.sin(a0 + PI / 4) * 1.5;
+    ctx.beginPath(); ctx.moveTo(lx + ox, ly + oy); ctx.ellipse(lx + ox, ly + oy, 42 + SUN.low * 10, 13 + SUN.low * 6, 0, a0, a0 + PI / 2); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
   ctx.globalCompositeOperation = 'lighter';
   ctx.fillStyle = rgb(C.room, C.roomA * .6); ctx.fillRect(0, 0, VW, VH);
   let r = ctx.createRadialGradient(110, 410, 3, 110, 420, 170);

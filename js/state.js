@@ -181,7 +181,8 @@ let roomFade = 0;
 function switchRoom(id) {
   if (id === curRoom() || !state.unlocked.includes(id) || ptr.down) return;
   save();                                               // keeps the room you're leaving exactly as it is
-  state.room = id; webs = liveWebs(id); snagged = []; ghostWeb = null; roomFade = 1; hold = null; fleeing = [];
+  startRoomPan(curRoom(), id);                          // render.js: slide across to the new room (or fade, with reduced motion)
+  state.room = id; webs = liveWebs(id); snagged = []; ghostWeb = null; hold = null; fleeing = [];
   save(); renderRoomTabs();
 }
 function nextLockedRoom() { return ROOM_ORDER.find(id => !state.unlocked.includes(id)); }

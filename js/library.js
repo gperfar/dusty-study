@@ -141,9 +141,11 @@ function drawLibrary() {
   poly([40, 520, 360, 520, 400, 700, 0, 700], '#3f291b');
   ctx.strokeStyle = 'rgba(0,0,0,.32)'; ctx.lineWidth = 1;
   for (let i = 1; i < 8; i++) { const x = 40 + i * 40; ctx.beginPath(); ctx.moveTo(x, 520); ctx.lineTo(200 + (x - 200) * 1.25, 700); ctx.stroke(); }
+  woodFloor(8, 72);
   ctx.fillStyle = '#2f4a3a'; ctx.beginPath(); ctx.ellipse(200, 600, 112, 30, 0, 0, PI * 2); ctx.fill();
   ctx.strokeStyle = '#b8914f'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(200, 600, 100, 24, 0, 0, PI * 2); ctx.stroke();
   ctx.strokeStyle = 'rgba(184,145,79,.5)'; ctx.lineWidth = .8; ctx.beginPath(); ctx.ellipse(200, 600, 60, 13, 0, 0, PI * 2); ctx.stroke();
+  contactShadows('library');
 
   drawLadder();
   drawWingChair();

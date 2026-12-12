@@ -41,7 +41,30 @@ function skyStep() {
   for (const k in t) SKY.cur[k] = Array.isArray(t[k]) ? mix(SKY.cur[k], t[k], .02) : SKY.cur[k] + (t[k] - SKY.cur[k]) * .02;
   if (SKY.weather === 'storm' && Math.random() < 1 / 700) { SKY.flash = 1; setTimeout(thunder, 600 + Math.random() * 1600); }
   SKY.flash = Math.max(0, SKY.flash - .045);
+  sunStep();
 }
+
+// ---------- the sun's path: light moves across the room as the real day goes by ----------
+// arc runs 0 at sunrise to 1 at sunset. slant tilts the window's light (-1 in the morning, falling to the right; +1 in the evening, to the left);
+// low is 1 when the sun is near the horizon (long, warm light) and 0 at midday. SKY.sunP (0..1) overrides the clock, for testing.
+function sunTarget() {
+  let arc = SKY.sunP;
+  if (arc == null) {
+    const now = new Date(), h = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const live = wx.date === today && wx.rise != null, rise = live ? wx.rise : 7, set = live ? wx.set : 18.5;
+    arc = Math.max(0, Math.min(1, (h - rise) / (set - rise)));
+  }
+  const night = 1 - SKY.cur.day;                       // after dark the moonlight falls straight in
+  return { arc, slant: (arc * 2 - 1) * (1 - night), low: (1 - Math.sin(arc * PI)) * (1 - night) };
+}
+const SUN = { arc: .5, slant: 0, low: 0, ready: false };
+function sunStep() {
+  const t = sunTarget(), k = SUN.ready ? .01 : 1; SUN.ready = true;
+  for (const key of ['arc', 'slant', 'low']) SUN[key] += (t[key] - SUN[key]) * k;
+}
+// The colour of the light coming in: warmer and more golden when the sun is low.
+function beamCol() { return mix(SKY.cur.beam, [255, 172, 98], SUN.low * .55); }
 
 // ---------- time of day: the phone's clock, with real sunrise and sunset once the weather has loaded ----------
 function phaseNow() {
@@ -131,8 +154,8 @@ function drawSky(x0, y0, w, h, skyline) {
     ctx.fillStyle = rgb([241, 230, 200], C.moon); ctx.beginPath(); ctx.arc(bx, my, 10 * sz, 0, PI * 2); ctx.fill();
   }
   if (C.sun > .02) {
-    const sy = y0 + (.51 - .145 * C.day) * h;               // low at dawn and dusk, higher at midday
-    const r = ctx.createRadialGradient(bx - 4, sy, 4, bx - 4, sy, 40 * sz);
+    const sy = y0 + (.62 - .32 * (1 - SUN.low)) * h, sx = x0 + (.22 + .56 * SUN.arc) * w + 4;   // rises on the left, sets on the right, high at midday
+    const bx = sx; const r = ctx.createRadialGradient(bx - 4, sy, 4, bx - 4, sy, 40 * sz);
     r.addColorStop(0, rgb([255, 244, 214], .55 * C.sun)); r.addColorStop(1, rgb([255, 244, 214], 0));
     ctx.fillStyle = r; ctx.fillRect(bx - 4 - 40 * sz, sy - 40 * sz, 80 * sz, 80 * sz);
     ctx.fillStyle = rgb([255, 247, 222], C.sun); ctx.beginPath(); ctx.arc(bx - 4, sy, 10 * sz, 0, PI * 2); ctx.fill();
@@ -146,6 +169,7 @@ function drawSky(x0, y0, w, h, skyline) {
       ctx.ellipse(x - 11 * s, y - 2 * s, 10 * s, 5 * s, 0, 0, PI * 2); ctx.fill();
     }
   }
+  drawFlyer(x0, y0, w, h, C, sz);                       // birds or a leaf going by (life.js)
   if (skyline) skyline(C);
   if (C.fog > .02) {
     ctx.fillStyle = rgb(mix([70, 74, 84], [214, 214, 218], C.day), .55 * C.fog); ctx.fillRect(x0, y0, w, h);

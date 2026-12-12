@@ -54,10 +54,11 @@ function drawRoom() {
   ctx.fillStyle = '#452c1e'; ctx.fillRect(40, 330, 320, 180);
   for (let i = 0; i < 4; i++) {
     const x = 50 + i * 77, y = 342, w = 69, h = 154;
-    ctx.fillStyle = '#4f3322'; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#4f3322'; ctx.fillRect(x, y, w, h); woodGrain(x, y, w, h, 300 + i, true, .8);
     ctx.fillStyle = '#2c1c13'; ctx.fillRect(x, y + h - 2, w, 2); ctx.fillRect(x + w - 2, y, 2, h);
     ctx.fillStyle = '#6a4630'; ctx.fillRect(x, y, w, 1.5); ctx.fillRect(x, y, 1.5, h);
   }
+  woodGrain(40, 330, 320, 12, 309, false, .7);
   ctx.fillStyle = '#6b4630'; ctx.fillRect(40, 326, 320, 7);
   ctx.fillStyle = '#8a5f40'; ctx.fillRect(40, 326, 320, 1.5);
   ctx.fillStyle = '#241710'; ctx.fillRect(40, 506, 320, 14);                 // baseboard
@@ -69,6 +70,7 @@ function drawRoom() {
   }
   ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1;
   for (let i = 1; i < 8; i++) { const x = 40 + i * 40; ctx.beginPath(); ctx.moveTo(x, 520); ctx.lineTo(200 + (x - 200) * 1.25, 700); ctx.stroke(); }
+  woodFloor(8, 71);                                                            // grain and joints (finish.js)
   // persian rug
   poly([92, 562, 308, 562, 340, 670, 60, 670], '#5c1a1f');
   ctx.strokeStyle = '#b8914f'; ctx.lineWidth = 1.5;
@@ -77,6 +79,7 @@ function drawRoom() {
   ctx.strokeStyle = 'rgba(201,164,92,.7)'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(200, 592); ctx.lineTo(240, 615); ctx.lineTo(200, 640); ctx.lineTo(160, 615); ctx.closePath(); ctx.stroke();
   ctx.fillStyle = '#c9a45c'; ctx.beginPath(); ctx.arc(200, 615, 4, 0, PI * 2); ctx.fill();
+  contactShadows('study');
   // gothic window
   const arch = (x0, x1, yb, ys, ya) => { const m = (x0 + x1) / 2; ctx.beginPath(); ctx.moveTo(x0, yb); ctx.lineTo(x0, ys); ctx.quadraticCurveTo(x0, ys - (ys - ya) * .75, m, ya); ctx.quadraticCurveTo(x1, ys - (ys - ya) * .75, x1, ys); ctx.lineTo(x1, yb); ctx.closePath(); };
   arch(144, 256, 266, 126, 78); ctx.fillStyle = '#3a281d'; ctx.fill();
@@ -94,14 +97,17 @@ function drawRoom() {
     ctx.beginPath(); ctx.ellipse(170, 257, 12, 2.6, 0, PI, 0); ctx.ellipse(228, 257, 15, 3, 0, PI, 0); ctx.fill();
   }
   // velvet drapes + brass rod
+  const air = Math.sin(T * .011) * 1.4 + Math.sin(T * .029 + 1) * .7 + Math.max(0, Math.sin(T * .004)) ** 6 * 2.5;   // a slow draught, with the odd stronger breath
   for (const s of [-1, 1]) {
-    const x = s < 0 ? 128 : 272, inner = s < 0 ? 152 : 248;
+    const x = s < 0 ? 128 : 272, inner = s < 0 ? 152 : 248, hem = air * (s < 0 ? 1 : .8);
     ctx.beginPath(); ctx.moveTo(x - s * 4, 74); ctx.lineTo(inner, 74);
-    ctx.quadraticCurveTo(inner - s * 10, 170, inner + s * 2, 274); ctx.lineTo(x - s * 6, 276);
-    ctx.quadraticCurveTo(x + s * 6, 170, x - s * 4, 74); ctx.closePath(); ctx.fillStyle = '#5a1820'; ctx.fill();
+    ctx.quadraticCurveTo(inner - s * 10 + hem * .3, 170, inner + s * 2 + hem, 274); ctx.lineTo(x - s * 6 + hem, 276);
+    ctx.quadraticCurveTo(x + s * 6 + hem * .3, 170, x - s * 4, 74); ctx.closePath(); ctx.fillStyle = '#5a1820'; ctx.fill();
     ctx.strokeStyle = '#3f0f15'; ctx.lineWidth = 2;
-    for (const f of [.35, .7]) { const fx = x + (inner - x) * f; ctx.beginPath(); ctx.moveTo(fx, 78); ctx.quadraticCurveTo(fx + s * 3, 180, fx, 272); ctx.stroke(); }
-    ctx.fillStyle = '#b8914f'; ctx.beginPath(); ctx.ellipse((x + inner) / 2 - s * 2, 196, 13, 3, 0, 0, PI * 2); ctx.fill();   // tieback
+    for (const f of [.35, .7]) { const fx = x + (inner - x) * f; ctx.beginPath(); ctx.moveTo(fx, 78); ctx.quadraticCurveTo(fx + s * 3 + hem * .4, 180, fx + hem, 272); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(255,190,170,.07)'; ctx.beginPath(); ctx.moveTo(inner - s * 3, 80); ctx.quadraticCurveTo(inner - s * 12 + hem * .3, 170, inner - s * 2 + hem, 270);   // velvet sheen
+    ctx.lineTo(inner - s * 7 + hem, 270); ctx.quadraticCurveTo(inner - s * 16 + hem * .3, 170, inner - s * 8, 80); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#b8914f'; ctx.beginPath(); ctx.ellipse((x + inner) / 2 - s * 2 + hem * .25, 196, 13, 3, 0, 0, PI * 2); ctx.fill();   // tieback
   }
   ctx.strokeStyle = '#b8914f'; ctx.lineWidth = 3; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(120, 73); ctx.lineTo(280, 73); ctx.stroke();
@@ -130,17 +136,17 @@ function drawRoom() {
   ctx.fillStyle = '#c9a45c'; ctx.beginPath(); ctx.moveTo(101, 268); ctx.lineTo(107, 268); ctx.lineTo(104, 263); ctx.closePath(); ctx.fill();
   for (const y of [200, 270, 340, 410]) { ctx.fillStyle = '#4a2f20'; ctx.fillRect(48, y, 70, 5); ctx.fillStyle = '#6b4630'; ctx.fillRect(48, y, 70, 1.2); }
   ctx.fillStyle = '#4a2f20'; ctx.fillRect(48, 470, 70, 48);                                               // cabinet
-  for (const x of [52, 85]) { ctx.fillStyle = '#553624'; ctx.fillRect(x, 476, 29, 38); ctx.fillStyle = '#2c1c13'; ctx.fillRect(x, 512, 29, 2); }
+  for (const x of [52, 85]) { ctx.fillStyle = '#553624'; ctx.fillRect(x, 476, 29, 38); woodGrain(x, 476, 29, 36, x, true); ctx.fillStyle = '#2c1c13'; ctx.fillRect(x, 512, 29, 2); }
   ctx.fillStyle = '#b8914f'; ctx.beginPath(); ctx.arc(79, 494, 1.6, 0, PI * 2); ctx.arc(88, 494, 1.6, 0, PI * 2); ctx.fill();
   // writing desk
   ctx.fillStyle = '#2e1c12'; ctx.fillRect(204, 436, 8, 82);                                               // left leg
   rrect(298, 436, 50, 82, 1, '#4a2f20');                                                                  // drawer pedestal
   for (const y of [442, 468, 494]) {
-    ctx.fillStyle = '#553624'; ctx.fillRect(302, y, 42, 22); ctx.fillStyle = '#2c1c13'; ctx.fillRect(302, y + 20, 42, 2);
+    ctx.fillStyle = '#553624'; ctx.fillRect(302, y, 42, 22); woodGrain(302, y, 42, 20, y); ctx.fillStyle = '#2c1c13'; ctx.fillRect(302, y + 20, 42, 2);
     ctx.fillStyle = '#b8914f'; ctx.fillRect(318, y + 9, 10, 2.5);
   }
   ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(212, 436, 86, 6);                                       // shadow under the top
-  rrect(198, 426, 156, 11, 1.5, '#5a3824'); ctx.fillStyle = '#7a5236'; ctx.fillRect(198, 426, 156, 1.5);
+  rrect(198, 426, 156, 11, 1.5, '#5a3824'); woodGrain(198, 427, 156, 10, 311); ctx.fillStyle = '#7a5236'; ctx.fillRect(198, 426, 156, 1.5);
   ctx.fillStyle = '#2f4a3a'; ctx.fillRect(226, 425, 70, 2);                                               // leather inlay edge
   // on the desk: books, candle, open book, quill, inkwell, banker's lamp
   rrect(206, 414, 38, 12, 1, '#5a1820'); rrect(209, 404, 33, 10, 1, '#2f4a3a'); rrect(207, 396, 36, 8, 1, '#6b4a2a');
@@ -229,14 +235,8 @@ function drawDecor() {
     poly([217, 385, 233, 385, 231, 395, 219, 395], '#efe5cc');
     ctx.fillStyle = '#b8914f'; ctx.fillRect(217, 385, 16, 1.2);
     ctx.fillStyle = '#6b3a1e'; ctx.beginPath(); ctx.ellipse(225, 385.6, 7.4, 1.2, 0, 0, PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(235,230,220,.5)'; ctx.lineWidth = 1.1;
-    for (const o of [0, 1]) {
-      const ph = (T * .5 + o * 45) % 90;
-      ctx.globalAlpha = (1 - ph / 90) * .8; ctx.beginPath();
-      for (let i = 0; i <= 8; i++) { const yy = 383 - ph * .2 - i * 2, xx = 222 + o * 5 + Math.sin(i * .8 + T * .05 + o * 2) * 1.5; i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); }
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
+    drawSteam(225, 384, 3, .9);
+
   }
   if (showsDecor('sconce')) {                               // on the wall above the desk (flame drawn in drawLight)
     rrect(214, 298, 9, 18, 2, '#b8914f'); ctx.fillStyle = '#8a6a36'; ctx.fillRect(216, 301, 5, 12);
@@ -286,14 +286,50 @@ function drawDecor() {
   }
 }
 
+// Steam rising from a cup: a few soft ribbons that curl wider as they rise and fade.
+function drawSteam(x, y, n, k = 1) {
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (let o = 0; o < n; o++) {
+    const ph = ((T * .35 + o * 120 / n) % 120) / 120, base = y - ph * 10 * k;
+    for (const [lw, a] of [[3.2, .1], [1.2, .32]]) {
+      ctx.strokeStyle = `rgba(240,236,226,${a * Math.sin(ph * PI)})`; ctx.lineWidth = lw * k; ctx.beginPath();
+      for (let i = 0; i <= 12; i++) {
+        const t = i / 12, yy = base - t * 22 * k, xx = x + (o - (n - 1) / 2) * 3 * k + Math.sin(t * 5 + T * .045 + o * 2.1) * (1 + t * 4) * k;
+        i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy);
+      }
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+// The window's shape laid on the floor: four panes split by the mullions, a rounded far end for the arch.
+// px(y) gives the patch's centre at a floor height y; hw is its half width.
+function sunPatch(px, top, bot, hw, col) {
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = col;
+  const mid = (top + bot) / 2, gap = 2.2, w = y => hw * (1 + (y - 520) / 720);   // a touch wider nearer the viewer
+  const pane = (y0, y1, s, cap) => {
+    const a = px(y0), b = px(y1), i0 = s * gap, o0 = s * w(y0), i1 = s * gap, o1 = s * w(y1);
+    ctx.beginPath(); ctx.moveTo(a + i0, y0); ctx.lineTo(a + o0, y0); ctx.lineTo(b + o1, y1);
+    if (cap) ctx.quadraticCurveTo(b + o1 * .5, y1 + (y1 - y0) * .35, b + i1, y1 + (y1 - y0) * .45);
+    else ctx.lineTo(b + i1, y1);
+    ctx.closePath(); ctx.fill();
+  };
+  for (const s of [-1, 1]) { pane(top, mid - gap, s, false); pane(mid + gap, bot, s, true); }
+  ctx.restore();
+}
+
 function drawLight(dirt) {
   const fl = flick();
   ctx.save();
   const C = SKY.cur;
   // light through the window: moonbeam at night, sunbeam by day, dimmer when it's grey outside
-  const g = ctx.createLinearGradient(0, 256, 0, 690);
-  g.addColorStop(0, rgb(C.beam, C.beamA)); g.addColorStop(1, rgb(C.beam, 0));
-  poly([154, 256, 246, 256, 316, 690, 116, 690], g);
+  const bc = beamCol(), sl = SUN.slant, lo = SUN.low;
+  const pt = 548 + lo * 34, pb = Math.min(694, 612 + lo * 70), px = y => 200 - sl * (y - 470) * .85;   // the patch on the floor: nearer the wall at midday, long when the sun is low
+  const g = ctx.createLinearGradient(0, 256, 0, pb);
+  g.addColorStop(0, rgb(bc, C.beamA)); g.addColorStop(1, rgb(bc, C.beamA * .15));
+  poly([154, 256, 246, 256, px(pb) + 62, pb, px(pb) - 62, pb], g);
+  sunPatch(px, pt, pb, 54, rgb(bc, C.beamA * .9));
   ctx.globalCompositeOperation = 'lighter';
   if (C.roomA > .005) {                                // daylight filling the room
     ctx.fillStyle = rgb(C.room, C.roomA); ctx.fillRect(0, 0, VW, VH);
@@ -331,7 +367,7 @@ function drawLight(dirt) {
   const visible = Math.round(6 + dirt * 34);
   for (let i = 0; i < visible; i++) {
     const m = motes[i], tw = .3 + .3 * Math.sin(T * .03 + m.p);
-    ctx.fillStyle = rgb(mix(C.beam, [255, 255, 255], .4), tw * (.5 + C.beamA * 2)); ctx.beginPath(); ctx.arc(m.x, m.y, .9, 0, PI * 2); ctx.fill();
+    ctx.fillStyle = rgb(mix(bc, [255, 255, 255], .4), tw * (.5 + C.beamA * 2)); ctx.beginPath(); ctx.arc(m.x - sl * Math.max(0, m.y - 256) * .4, m.y, .9, 0, PI * 2); ctx.fill();
   }
   // dusty haze + vignette
   if (dirt > 0) { ctx.fillStyle = `rgba(140,130,120,${dirt * .07})`; ctx.fillRect(0, 0, VW, VH); }
