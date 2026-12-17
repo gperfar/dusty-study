@@ -169,6 +169,7 @@ function drawSky(x0, y0, w, h, skyline) {
       ctx.ellipse(x - 11 * s, y - 2 * s, 10 * s, 5 * s, 0, 0, PI * 2); ctx.fill();
     }
   }
+  drawFireworks(x0, y0, w, h, sz);                      // New Year (holidays.js)
   drawFlyer(x0, y0, w, h, C, sz);                       // birds or a leaf going by (life.js)
   if (skyline) skyline(C);
   if (C.fog > .02) {

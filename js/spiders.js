@@ -74,7 +74,7 @@ const SPECIES = [
 ];
 const SPEC = Object.fromEntries(SPECIES.map(s => [s.id, s]));
 const SPIDER_SCALE = .62;                        // size in the room (the journal draws them bigger)
-const SPIDER_CHANCE = .12, MAX_SPIDERS = 3, NEW_SPECIES_SILK = 200, RELEASE_SILK = 10;
+const SPIDER_CHANCE = .12, MAX_SPIDERS = 3, NEW_SPECIES_SILK = 200, RELEASE_SILK = 100;
 
 // ---------- drawing a spider (in the room, or big in the journal) ----------
 // Friendly on purpose: rounded bodies, big shiny eyes. g is any canvas context.
@@ -290,12 +290,34 @@ function clink() {                                       // the glass meeting th
     o.connect(g).connect(AC.destination); o.start(t); o.stop(t + .4);
   });
 }
-function drawGlass(x, y, a) {                            // an upturned drinking glass
-  ctx.save(); ctx.globalAlpha *= a;
-  ctx.beginPath(); ctx.moveTo(x - 10, y + 11); ctx.lineTo(x - 8, y - 14); ctx.lineTo(x + 8, y - 14); ctx.lineTo(x + 10, y + 11); ctx.closePath();
-  ctx.fillStyle = 'rgba(215,232,245,.22)'; ctx.fill(); ctx.strokeStyle = 'rgba(240,248,255,.75)'; ctx.lineWidth = 1; ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.moveTo(x - 5, y - 11); ctx.lineTo(x - 6.5, y + 7); ctx.stroke();
+// The close-up's glass, upturned: wide enough for long legs. Measurements are from its centre.
+const GLASS = { top: -62, rim: 48, topW: 43, rimW: 52 };
+function drawGlass(x, y, a) {
+  const { top, rim, topW, rimW } = GLASS;
+  ctx.save(); ctx.translate(x, y); ctx.globalAlpha *= a; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(-rimW, rim); ctx.lineTo(-topW, top + 7); ctx.quadraticCurveTo(-topW, top, -topW + 7, top);
+  ctx.lineTo(topW - 7, top); ctx.quadraticCurveTo(topW, top, topW, top + 7); ctx.lineTo(rimW, rim); ctx.closePath();
+  ctx.fillStyle = 'rgba(215,232,245,.11)'; ctx.fill(); ctx.strokeStyle = 'rgba(240,248,255,.75)'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = 'rgba(240,248,255,.3)'; ctx.fillRect(-topW + 5, top + 2, topW * 2 - 10, 5);                // the thick base
+  ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-topW + 9, top + 16); ctx.lineTo(-rimW + 11, rim - 22); ctx.stroke();
   ctx.restore();
+}
+// How far a species reaches from its centre, legs, twitches and all (measured once from a drawing of it).
+const spiderBoxes = {};
+function spiderBox(sp) {
+  if (spiderBoxes[sp.id]) return spiderBoxes[sp.id];
+  const N = 160, c = document.createElement('canvas'); c.width = c.height = N;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  for (let t = 0; t < 130; t += 9) drawSpider(g, N / 2, N / 2, 2, sp, t, 1, false, true);
+  const d = g.getImageData(0, 0, N, N).data; let w = 0, y0 = N, y1 = 0;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (d[(y * N + x) * 4 + 3] > 20) { w = Math.max(w, Math.abs(x - N / 2)); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  return spiderBoxes[sp.id] = { w: w / 2, top: (y0 - N / 2) / 2, bottom: (y1 - N / 2) / 2 };
+}
+// Its size in the close-up: true to the species, but always with room to spare inside the glass.
+// mid centres it in the glass, stand puts its feet on the card.
+function cinePose(sp) {
+  const b = spiderBox(sp), s = Math.min(2.7 * sp.size, (GLASS.topW - 5) / b.w, (GLASS.rim - GLASS.top - 24) / (b.bottom - b.top));
+  return { s, mid: (GLASS.top + GLASS.rim) / 2 - (b.top + b.bottom) / 2 * s, stand: GLASS.rim - 4 - b.bottom * s };
 }
 function drawSpiders() {
   if (!settings.spiders) { fleeing = []; return; }
@@ -347,22 +369,21 @@ function drawCine() {
   }
   ctx.restore();
 }
-function bigGlass(x, y, s, a) { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); drawGlass(0, 0, a); ctx.restore(); }
 function cineIndoor(cx, cy, t, sp, c) {                  // the spider on its web; the glass comes down, a card slides under
   const g = ctx.createRadialGradient(cx, cy - 20, 10, cx, cy, 120); g.addColorStop(0, '#5a4030'); g.addColorStop(1, '#24170f');
   ctx.fillStyle = g; ctx.fillRect(cx - 120, cy - 120, 240, 240);
   ctx.strokeStyle = 'rgba(236,230,214,.45)'; ctx.lineWidth = .8;          // the web behind it
   for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2 + .2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * 120, cy + Math.sin(a) * 120); ctx.stroke(); }
   for (let r = 22; r < 120; r += 18) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, PI * 2); ctx.stroke(); }
-  const s = 2.6 * Math.min(1.15, sp.size), lift = t > 56 ? ease01((t - 56) / 20) * 16 : 0;
-  const gy = cy + 4 - 150 * (1 - ease01(Math.min(1, t / 26))) - lift;     // the glass descends, lands at t = 26
-  drawSpider(ctx, cx, cy + 4 - lift, s, sp, t < 26 ? t * 2 + c.ph : 0);
-  bigGlass(cx, gy, 3.4, 1);
-  if (t > 34) {                                                            // the card slides in under the rim
-    const p = ease01(Math.min(1, (t - 34) / 20)), x = cx + 130 * (1 - p);
-    ctx.fillStyle = '#efe3c8'; ctx.fillRect(x - 40, cy + 4 + 37 - lift, 80, 6);
-    ctx.fillStyle = 'rgba(90,62,43,.35)'; ctx.fillRect(x - 40, cy + 4 + 43 - lift, 80, 1.5);
-  }
+  const pose = cinePose(sp), p = ease01((t - 34) / 20), lift = t > 56 ? ease01((t - 56) / 20) * 12 : 0;
+  const gy = cy + 4 - 175 * (1 - ease01(t / 26)) - lift;                  // the glass descends, lands at t = 26
+  drawSpider(ctx, cx, cy + 4 - lift + pose.mid + (pose.stand - pose.mid) * p, pose.s, sp, t < 26 ? t * 2 + c.ph : 0, 1, false, true);   // it steps down onto the card
+  drawGlass(cx, gy, 1);
+  if (t > 34) drawCard(cx + 170 * (1 - p), cy + 4 + GLASS.rim - lift);     // the card slides in under the rim
+}
+function drawCard(x, y) {
+  ctx.fillStyle = '#efe3c8'; ctx.fillRect(x - 60, y, 120, 6);
+  ctx.fillStyle = 'rgba(90,62,43,.35)'; ctx.fillRect(x - 60, y + 6, 120, 1.5);
 }
 function cineGarden(cx, cy, tg, sp, c) {                 // set down on the grass; the glass lifts; off it strolls
   const C = SKY.cur;
@@ -377,19 +398,19 @@ function cineGarden(cx, cy, tg, sp, c) {                 // set down on the gras
   for (const [fx, fy, col] of [[-70, 40, '#e38aa0'], [-40, 66, '#f2d24a'], [58, 46, '#efe5cc'], [84, 70, '#9a86c4'], [-90, 78, '#f2d24a']]) {
     ctx.fillStyle = col; ctx.globalAlpha = .4 + .6 * day; ctx.beginPath(); ctx.arc(cx + fx, cy + fy, 3, 0, PI * 2); ctx.fill(); ctx.globalAlpha = 1;
   }
-  const s = 2.6 * Math.min(1.15, sp.size), ground = cy + 30;
+  const pose = cinePose(sp), ground = cy + 22;
   const land = ease01(Math.min(1, tg / 14)), walk = Math.max(0, tg - 22);
   const sx = cx + walk * 1.7, sy = ground - 70 * (1 - land) - (walk ? Math.abs(Math.sin(walk * .5)) * 1.2 : 0);
   ctx.globalAlpha = Math.max(0, 1 - Math.max(0, walk - 38) / 18);
-  drawSpider(ctx, sx, sy, s, sp, walk ? walk * 6 : 0);
+  drawSpider(ctx, sx, sy + pose.stand, pose.s, sp, walk ? walk * 6 : 0);
   ctx.globalAlpha = 1;
   if (tg < 34) {                                                           // the glass and card, then lifted away
     const up = tg > 14 ? ease01((tg - 14) / 20) : 0;
-    bigGlass(cx, sy - up * 120, 3.4, 1 - up);
-    if (tg < 22) { ctx.fillStyle = '#efe3c8'; ctx.fillRect(cx - 40 - (tg > 14 ? (tg - 14) * 12 : 0), sy + 37, 80, 6); }
+    drawGlass(cx, sy - up * 120, 1 - up);
+    if (tg < 30) drawCard(cx - Math.max(0, tg - 14) * 12, sy + GLASS.rim);
   }
   ctx.strokeStyle = rgb(mix(grass, [20, 40, 20], .35)); ctx.lineWidth = 1.6;                 // blades of grass in front
-  for (let x = cx - 110; x < cx + 120; x += 7) { const h = 8 + (x * 7 % 9); ctx.beginPath(); ctx.moveTo(x, ground + 20); ctx.quadraticCurveTo(x + 2, ground + 20 - h * .6, x + 4 + Math.sin(T * .03 + x) * 1.5, ground + 20 - h); ctx.stroke(); }
+  for (let x = cx - 110; x < cx + 120; x += 7) { const h = 8 + (x * 7 % 9); ctx.beginPath(); ctx.moveTo(x, ground + 54); ctx.quadraticCurveTo(x + 2, ground + 54 - h * .6, x + 4 + Math.sin(T * .03 + x) * 1.5, ground + 54 - h); ctx.stroke(); }
 }
 const ease01 = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 function openJournalAt(id) {                             // new species: the journal opens on its fresh page

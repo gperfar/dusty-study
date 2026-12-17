@@ -1,12 +1,22 @@
 'use strict';
-// The Dusty Study: December touches. From 1 December to 6 January (Día de Reyes) a few festive things appear
+// The Dusty Study: the seasonal calendar, and December's touches. From 1 December to 6 January (Día de Reyes) a few festive things appear
 // in every room, then pack themselves away until next year. They can be turned off in Settings.
 // No fake snow: the weather outside stays Rosario's real (summer) weather.
 // Scripts share one global scope and load in order (see index.html).
 
-let FORCE_SEASON = false;                                // testing: show the touches whatever the date
-function festiveSeason(d = new Date()) { return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6); }
-function festiveOn() { return settings.seasonal !== false && (FORCE_SEASON || festiveSeason()); }
+// ---------- the calendar: one season at a time; the others are in holidays.js ----------
+// Each has when(date), a one-time note, and a function per room, drawn over the decorations but under the webs.
+let SEASON_PREVIEW = null;                               // testing: a season's id, shown whatever the date
+const SEASONS = [];
+const homeSouth = () => (weatherSource() === 'here' ? wx.lat : HOME.lat) < 0;
+const seasonOn = d => SEASONS.find(s => s.when(d)) || null;
+const seasonCache = { at: -1e9, v: null };
+function seasonNow() {
+  if (settings.seasonal === false) return null;
+  if (T - seasonCache.at > 600 || T < seasonCache.at) { seasonCache.at = T; seasonCache.v = SEASON_PREVIEW ? SEASONS.find(s => s.id === SEASON_PREVIEW) || (SEASON_PREVIEW === 'newyear' ? SEASONS[0] : null) : seasonOn(new Date()); }
+  return seasonCache.v;
+}
+function drawSeason() { const s = seasonNow(); if (s && s.rooms[curRoom()]) { ctx.save(); s.rooms[curRoom()](); ctx.restore(); } }
 
 // ---------- shared pieces ----------
 const BAUBLES = ['#c8323c', '#d6b06a', '#2f6a8a', '#efe3c8'];
@@ -96,24 +106,31 @@ const FESTIVE = {
     star(tx, ty - 2, 6 + Math.sin(T * .05) * .6);
   },
 };
-// Draw them on top of the room's decorations, but under the webs.
-for (const id in FESTIVE) ROOMS[id].festive = FESTIVE[id];
+SEASONS.push({ id: 'december', name: 'December', when: d => d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6), rooms: FESTIVE,
+  note: 'December has come to the house: a little tree, some garlands, and stockings by the fire. ✨' });
 
-// ---------- the setting, and a note when the season starts each year ----------
+// ---------- the setting, and a note when each season starts ----------
+function nextSeason() {                                  // the next one to begin, and its first day
+  const now = seasonOn(new Date()), d = new Date(); d.setHours(12, 0, 0, 0);
+  for (let i = 1, before = now; i <= 370; i++) { d.setDate(d.getDate() + 1); const s = seasonOn(d); if (s && s !== before) return [s, d]; before = s; }
+  return null;
+}
 function renderSeasonRow() {
-  const on = settings.seasonal !== false;
+  const on = settings.seasonal !== false, now = seasonOn(new Date()), next = nextSeason();
+  const day = next && next[1].toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
   document.getElementById('seasonRow').innerHTML =
-    `<div class="item"><div class="info"><div class="name">December touches</div><div class="desc">${on ? 'From 1 December to 6 January: a little tree, garlands, stockings and more.' : 'Off: no seasonal decorations.'}</div></div>` +
+    `<div class="item"><div class="info"><div class="name">Seasonal touches</div><div class="desc">${on ? `Little decorations for special dates through the year. ${now ? `Now: ${now.name}. ` : ''}${next ? `Next: ${next[0].name}, from ${day}.` : ''}` : 'Off: no seasonal decorations.'}</div></div>` +
     `<button class="buy ${on ? 'on' : 'use'}" id="seasonBtn" aria-pressed="${on}">${on ? 'On' : 'Off'}</button></div>`;
 }
 document.getElementById('settings').addEventListener('click', e => {
   if (!e.target.closest('#seasonBtn')) return;
   settings.seasonal = settings.seasonal === false; saveSettings(); renderSeasonRow();
 });
-function seasonNote() {
-  if (!festiveOn()) return;
-  const d = new Date(), key = 'festive' + (d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear());
+function seasonNote() {                                  // shown once per season, per year
+  const s = settings.seasonal !== false && seasonOn(new Date()); if (!s) return;
+  const d = new Date(), y = d.getFullYear();
+  const key = s.id === 'december' ? 'festive' + (d.getMonth() === 0 ? y - 1 : y) : s.id + (s.id === 'patria' ? d.getMonth() : '') + y;
   if (hints[key]) return;
   seenHint(key);
-  setTimeout(() => toast('December has come to the house: a little tree, some garlands, and stockings by the fire. ✨'), 4500);
+  setTimeout(() => toast(s.note), 4500);
 }

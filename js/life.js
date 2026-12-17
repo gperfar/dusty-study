@@ -89,17 +89,17 @@ function drawLife() {
 // ---------- past the windows: a few birds by day, or a leaf on the wind (more of them in autumn) ----------
 let flyer = null, nextFlyer = 300;
 function autumn() {
-  const m = new Date().getMonth(), south = (weatherSource() === 'here' ? wx.lat : HOME.lat) < 0;
-  return south ? m >= 2 && m <= 4 : m >= 8 && m <= 10;
+  const m = new Date().getMonth();
+  return homeSouth() ? m >= 2 && m <= 4 : m >= 8 && m <= 10;
 }
 function stepFlyer(C) {
   if (flyer && T - flyer.t0 > flyer.dur) { flyer = null; nextFlyer = T + 900 + Math.random() * 2400; }
   if (!flyer && T > nextFlyer) {
     if (C.rain > .3 || C.fog > .3 || C.snow > .3) { nextFlyer = T + 600; return; }
-    const leaf = Math.random() < (autumn() ? .6 : .15);
+    const s = seasonNow(), petal = s && s.id === 'spring', leaf = Math.random() < (autumn() || petal ? .6 : .15);
     if (!leaf && C.day < .5) { nextFlyer = T + 600; return; }   // birds only by day
     flyer = { kind: leaf ? 'leaf' : 'birds', t0: T, dur: leaf ? 520 : 380, yf: .12 + Math.random() * .35, dir: Math.random() < .5 ? 1 : -1,
-      n: 1 + Math.floor(Math.random() * 3), hue: ['#b8692e', '#c9a03a', '#8a4a2a'][Math.floor(Math.random() * 3)] };
+      n: 1 + Math.floor(Math.random() * 3), hue: (petal ? ['#e79ab8', '#f2c1d0', '#d982b0'] : ['#b8692e', '#c9a03a', '#8a4a2a'])[Math.floor(Math.random() * 3)] };
   }
 }
 // Called from drawSky for each window, so the same birds cross every window in view.
