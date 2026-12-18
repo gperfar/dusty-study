@@ -28,6 +28,10 @@ When an item is done, tick its box and add a one-line note under it if anything 
 - **Light that moves through the day:** the sun crosses the window from left to right with the real clock (real sunrise and sunset once the weather has loaded). Its light swings across the room, falls as the window's shape on the study floor, reaches further and turns golden when the sun is low, and leans through the conservatory glass and the attic's round window. Moonlight falls straight in.
 - **Sliding between rooms:** the rooms slide past each other in tab order, with a dark door frame at the seam (a plain fade if the phone asks for reduced motion).
 - **December touches** (`js/seasonal.js`): from 1 December to 6 January (Día de Reyes) every room gets festive touches drawn over its decorations: a lit tree on the study's window sill and garlands, stockings over the library fire, poinsettias in the conservatory, a garland and a box of ornaments in the attic, a star on the observatory telescope. No fake snow: the weather stays Rosario's real summer.
+- **Letters** (`js/letters.js`): a little box with a word lock on the study desk. The word is given in real life, on paper; it's typed once. Inside is a first letter; the first folded note turns up on the desk two minutes later, and then one every 2 to 4 days (never more than one at a time; an envelope on the Study tab says so from other rooms). A note can belong to a day, and turns up on it, or up to 2 days late. Each is found once and kept in the Letters half of the journal, with its date. "Start over" never loses them. Nothing shows until there are letters.
+  - The real letters and the word live in `private/letters.txt`, which is never committed. `node tools/letters.mjs` scrambles them (AES-GCM, with a key made from the word) into `js/letters-data.js`. After changing letters, run it, bump `VERSION` in `sw.js`, then commit and push.
+  - Fixing a letter she has already found makes it count as a new one; the old copy stays in her journal.
+  - To try it: show the testing buttons and tap **letter** once the box is open.
 - **Special dates through the year** (`js/holidays.js`; the calendar itself is in `js/seasonal.js`), each with something in all five rooms and a one-time note:
   - **Valentine's** (7–15 Feb): paper hearts, roses, love letters, and a heart constellation in the observatory.
   - **Easter** (the week before to Easter Monday, calculated each year): painted eggs, nests and a chocolate rabbit.
@@ -188,5 +192,4 @@ Done Dec 2026 as agreed: on by default, press-and-hold to catch, 15 species (the
 - **Shared household:** both phones tend the same study, and either person's cleaning counts.
 - **Personal dates:** birthdays and anniversaries, entered in Settings and kept only on the phone (the site's code is public).
 - **A garden to visit:** where the freed spiders live, with no webs to clean.
-- **Little notes** from one player to the other, found on the desk.
 - **Collection book:** a leather journal that records rare webs found and decorations owned.

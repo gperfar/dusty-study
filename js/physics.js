@@ -187,10 +187,13 @@ function release() {
 
 // ---------- input ----------
 function toV(e) { return { x: (e.clientX - OX) / S, y: (e.clientY - OY) / S }; }
+let tap = null;                                        // a quick press that hasn't moved
 cv.addEventListener('pointerdown', e => {
+  tap = null;
   audio(); try { cv.setPointerCapture(e.pointerId); } catch (err) {} hideToast();   // capture can fail for odd pointers; never let it stop a tap   // a message never sits over what you're sweeping
   const p = toV(e);
   if (spiderPointerDown(p)) return;                    // pressing on a spider: hold to catch it
+  tap = { x: p.x, y: p.y, t: performance.now() };
   ptr.x = p.x; ptr.y = p.y; ptr.down = true; if (vacuum()) humStart(); sweep(p.x, p.y, p.x, p.y);
 });
 cv.addEventListener('pointermove', e => {
@@ -199,9 +202,14 @@ cv.addEventListener('pointermove', e => {
   const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
   for (const ev of (evs.length ? evs : [e])) {
     const p = toV(ev);
+    if (tap && Math.hypot(p.x - tap.x, p.y - tap.y) > 9) tap = null;
     if (ptr.down) sweep(ptr.x, ptr.y, p.x, p.y);
     ptr.x = p.x; ptr.y = p.y;
   }
 });
-cv.addEventListener('pointerup', () => { if (!spiderPointerUp()) release(); });
+cv.addEventListener('pointerup', () => {
+  if (spiderPointerUp()) return;
+  release(); const t = tap; tap = null;
+  if (t && performance.now() - t.t < 600) letterTap(t);
+});
 cv.addEventListener('pointercancel', () => { if (!spiderPointerUp()) release(); });

@@ -1,3 +1,5 @@
 .DS_Store
 .claude/settings.local.json
 *.log
+# the real letters and their word stay on this Mac; the game only gets the scrambled version
+private/

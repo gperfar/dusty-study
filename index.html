@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <meta name="theme-color" content="#15100e">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;1,500;1,600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Caveat:wght@500&display=swap">
 <title>The Dusty Study</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -30,14 +30,26 @@
   <h3>Creatures</h3><div id="creatureRow"></div>
   <h3>Seasons</h3><div id="seasonRow"></div>
   <h3>Progress</h3>
-  <div class="item"><div class="info"><div class="name">Start over</div><div class="desc">Clears silk, tools and decorations on this phone.</div></div>
+  <div class="item"><div class="info"><div class="name">Start over</div><div class="desc">Clears silk, tools and decorations on this phone. Any letters are kept.</div></div>
     <button class="buy use" id="startOver">Start over</button></div>
 </div></div>
 <div id="journal" class="sheet" aria-hidden="true"><div class="ledger" role="dialog" aria-label="A naturalist's journal">
-  <header><h2>A Naturalist's Journal</h2><button class="close" id="closeJournal">Close</button></header>
+  <header><h2 id="journalTitle">A Naturalist's Journal</h2><button class="close" id="closeJournal">Close</button></header>
+  <div id="journalTabs" hidden><button data-part="spiders">Spiders</button><button data-part="letters">Letters</button></div>
   <p class="purse" id="journalCount"></p>
   <div id="journalPage"></div>
   <div id="journalGrid"></div>
+  <div id="letterList" hidden></div>
+</div></div>
+<div id="lock" class="sheet" aria-hidden="true"><div class="ledger" role="dialog" aria-label="A locked box">
+  <header><h2>A locked box</h2><button class="close" id="closeLock">Close</button></header>
+  <canvas id="lockArt" width="440" height="260"></canvas>
+  <p class="hand tag">The Password is in the cryptex</p>
+  <form id="lockForm"><input id="lockWord" type="text" aria-label="The word" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="60"><button class="buy">Open</button></form>
+  <p class="note" id="lockMsg" role="status"></p>
+</div></div>
+<div id="letter" class="sheet" aria-hidden="true"><div class="paper" role="dialog" aria-label="A letter">
+  <p class="hand" id="letterText"></p><p class="hand" id="letterSign"></p><p class="kicker" id="letterKept"></p>
 </div></div>
 <div id="shop" class="sheet" aria-hidden="true"><div class="ledger" role="dialog" aria-label="The Curiosity Shop">
   <header><h2>The Curiosity Shop</h2><button class="close" id="closeShop">Close</button></header>
@@ -60,6 +72,7 @@
   <button data-skip="345600000">+4 days</button>
   <button id="skyBtn">sky</button>
   <button id="seasonTest">season</button>
+  <button id="letterTest">letter</button>
   <button id="richer">+1000 silk</button>
   <button id="reset">reset</button>
 </div>
@@ -82,6 +95,8 @@
 <script src="js/life.js"></script>
 <script src="js/render.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/letters-data.js"></script>
+<script src="js/letters.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

@@ -110,7 +110,7 @@ settingsEl.addEventListener('click', e => {
 });
 function resetProgress() {
   localStorage.removeItem(KEY); webs = []; silk = 0; snagged = [];
-  state = newState();
+  const letters = state.letters; state = newState(); if (letters) state.letters = letters;   // letters are never thrown away
   for (let i = 0; i < 5; i++) spawnWeb(); save(); toast('A fresh term begins: five webs to clear.');
 }
 document.getElementById('startOver').addEventListener('click', () => {
@@ -136,7 +136,7 @@ function checkShopHint() {
 // The ghost hand: shows the press-and-sweep gesture over a web until the first thread is caught.
 let ghostWeb = null;
 function drawGhostHand() {
-  if (hints.swipe || ptr.down || cine || !webs.length || settingsEl.classList.contains('open') || shopEl.classList.contains('open')) return;
+  if (hints.swipe || ptr.down || cine || !webs.length || document.querySelector('.sheet.open')) return;
   if (!ghostWeb || !webs.includes(ghostWeb)) {
     ghostWeb = webs.reduce((best, w) => { const h = w.P[0], d = Math.hypot(h.x - 200, h.y - 300);
       return !best || d < best.d ? { w, d } : best; }, null).w;
@@ -190,6 +190,7 @@ document.getElementById('doLoad').addEventListener('click', () => {
   const o = parseCode(document.getElementById('loadCode').value);
   if (!o) { saveMsg.textContent = "That doesn't look like a save code. Check it was copied in full."; return; }
   if (!confirm(`Replace this study with the saved one (${o.silk || 0} silk)? The current progress here will be lost.`)) return;
+  if (!o.letters && state.letters) o.letters = state.letters;   // an older save code never costs her the letters
   replacingSave = true; localStorage.setItem(KEY, JSON.stringify(o)); location.reload();
 });
 
@@ -217,8 +218,9 @@ function renderRoomTabs() {
   const cur = curRoom(), next = nextLockedRoom();
   roomsEl.innerHTML = state.unlocked.map(id => {
     const n = webCount(id);
+    const note = id === 'study' && id !== cur && letterWaiting() ? '<span class="badge mail" aria-label="a letter">✉\uFE0E</span>' : '';
     return `<button class="roomtab${id === cur ? ' active' : ''}" data-room="${id}" aria-pressed="${id === cur}">${ROOMS[id].short}` +
-      (n && id !== cur ? `<span class="badge" aria-label="${n} webs">${n}</span>` : '') + '</button>';
+      (n && id !== cur ? `<span class="badge" aria-label="${n} webs">${n}</span>` : '') + note + '</button>';
   }).join('') + (next ? `<button class="roomtab locked" data-unlock="${next}">+ ${ROOMS[next].short}</button>` : '');
   document.getElementById('title').textContent = ROOMS[cur].name;
 }

@@ -416,7 +416,7 @@ const ease01 = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x
 function openJournalAt(id) {                             // new species: the journal opens on its fresh page
   if (ptr.down) return;
   document.getElementById('journalBtn').classList.remove('nudge');
-  journalSel = id; renderJournal(); journalEl.classList.add('open'); journalEl.setAttribute('aria-hidden', 'false');
+  journalSel = id; showJournalPart('spiders'); journalEl.classList.add('open'); journalEl.setAttribute('aria-hidden', 'false');
   const art = document.querySelector('#journalPage .jart'); if (art) { art.classList.remove('pasted'); void art.offsetWidth; art.classList.add('pasted'); }
 }
 
@@ -467,9 +467,9 @@ function renderJournal() {
     b.appendChild(cv2); grid.appendChild(b);
   }
 }
-function openJournal() { if (ptr.down) return; document.getElementById('journalBtn').classList.remove('nudge'); journalSel = null; renderJournal(); journalEl.classList.add('open'); journalEl.setAttribute('aria-hidden', 'false'); }
+function openJournal() { if (ptr.down) return; document.getElementById('journalBtn').classList.remove('nudge'); journalSel = null; showJournalPart(journalPart); journalEl.classList.add('open'); journalEl.setAttribute('aria-hidden', 'false'); }
 function closeJournal() { journalEl.classList.remove('open'); journalEl.setAttribute('aria-hidden', 'true'); }
-document.getElementById('journalBtn').addEventListener('click', openJournal);
+document.getElementById('journalBtn').addEventListener('click', () => { const b = document.getElementById('journalBtn'); if (b.classList.contains('nudge') && letterFresh) { letterFresh = false; journalPart = 'letters'; } openJournal(); });
 document.getElementById('closeJournal').addEventListener('click', closeJournal);
 journalEl.addEventListener('click', e => {
   if (e.target === journalEl) return closeJournal();
@@ -483,7 +483,7 @@ function renderCreatureRow() {
     `<div class="item"><div class="info"><div class="name">Spiders</div><div class="desc">${on ? 'Little spiders visit the webs. Catch them for the journal.' : 'Off: no spiders appear, and the journal is put away.'}</div></div>` +
     `<button class="buy ${on ? 'on' : 'use'}" id="spiderBtn" aria-pressed="${on}">${on ? 'On' : 'Off'}</button></div>`;
 }
-function applySpiderSetting() { document.getElementById('journalBtn').hidden = !settings.spiders; }
+function applySpiderSetting() { document.getElementById('journalBtn').hidden = !settings.spiders && !lettersOpen(); }
 document.getElementById('settings').addEventListener('click', e => {   // ui.js loads later, so look the panel up directly
   if (!e.target.closest('#spiderBtn')) return;
   settings.spiders = !settings.spiders; saveSettings(); applySpiderSetting(); renderCreatureRow();

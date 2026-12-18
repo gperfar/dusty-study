@@ -153,9 +153,11 @@ function drawRoom() {
   ctx.fillStyle = 'rgba(201,164,92,.7)'; ctx.fillRect(209, 419, 32, 1); ctx.fillRect(212, 408, 27, 1);
   rrect(254, 422, 14, 4, 1.5, '#b8914f');                                                                 // candle holder
   rrect(258, 402, 7, 21, 1.5, '#efe5cc'); ctx.fillStyle = '#e2d6b8'; ctx.fillRect(258, 405, 2.5, 7);
+  if (!boxOnDesk()) {                                    // the open book makes room for the letterbox (letters.js)
   poly([270, 424, 288, 421, 288, 425, 270, 427], '#e9dcbc'); poly([288, 421, 306, 424, 306, 427, 288, 425], '#ddd0ae');
   ctx.strokeStyle = 'rgba(80,60,40,.5)'; ctx.lineWidth = .6;
   for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(274, 424.5 - i * .6 + 0); ctx.lineTo(285, 422.6 - i * .6 + 1); ctx.stroke(); }
+  }
   ctx.fillStyle = '#1a1414'; rrect(290, 419, 7, 7, 2, '#1a1414');                                         // inkwell
   ctx.strokeStyle = '#efe5cc'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(293, 420); ctx.quadraticCurveTo(298, 404, 306, 396); ctx.stroke();
   ctx.fillStyle = 'rgba(239,229,204,.85)'; ctx.beginPath(); ctx.ellipse(302, 402, 2.5, 8, .7, 0, PI * 2); ctx.fill();

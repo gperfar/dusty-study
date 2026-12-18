@@ -91,3 +91,37 @@ html,body{margin:0;height:100%;background:#15100e;overflow:hidden;
 /* a new species' drawing being pasted into the journal */
 .jart.pasted canvas{animation:paste .7s ease-out}
 @keyframes paste{0%{transform:scale(.55) rotate(-7deg);opacity:0}65%{transform:scale(1.05) rotate(1.5deg);opacity:1}100%{transform:none}}
+
+/* letters: the word lock, the notes, and their half of the journal */
+[hidden]{display:none!important}
+.hand{font-family:"Caveat","Bradley Hand","Noteworthy","Segoe Print",cursive;font-size:25px;line-height:1.2;color:#2a2438;white-space:pre-line;overflow-wrap:anywhere}
+#lock{align-items:flex-start;padding-top:calc(env(safe-area-inset-top) + 7vh)}
+#lock .ledger{width:min(92%,380px);border-radius:6px;padding-bottom:16px}
+#lockArt{display:block;width:220px;height:130px;margin:8px auto 0}
+#lockArt.rattle{animation:rattle .4s}
+@keyframes rattle{20%{transform:rotate(-2.5deg) translateX(-3px)}40%{transform:rotate(2.5deg) translateX(3px)}60%{transform:rotate(-2deg)}80%{transform:rotate(1.5deg)}}
+.tag{text-align:center;margin:8px 0 12px}
+#lockForm{display:flex;gap:8px}
+#lockWord{flex:1;min-width:0;font:inherit;font-size:20px;text-align:center;letter-spacing:.06em;color:#2a1c14;background:#f7efdc;border:1px solid #8a6a36;border-radius:3px;padding:6px 8px;-webkit-user-select:text;user-select:text}
+#lockMsg{text-align:center;min-height:1.3em;margin:10px 0 0}
+#letter{z-index:15;align-items:center;cursor:pointer}
+.paper{width:min(80%,320px);max-height:76vh;overflow:auto;box-sizing:border-box;padding:34px 28px 16px;background:linear-gradient(#f1e6ca 0 49.6%,#e3d5b4 50%,#f8f0dc 50.6%);box-shadow:0 14px 40px rgba(0,0,0,.6);transform:rotate(-1.2deg)}
+.paper .hand{font-size:29px;margin:0}
+#letterSign{text-align:right;margin-top:14px}
+#letterSign:empty{display:none}
+#letterKept{text-align:center;margin:22px 0 0}
+#letter.open .paper{animation:unfold .55s ease-out}
+@keyframes unfold{0%{transform:perspective(700px) rotateX(-75deg) scale(.6);opacity:0}70%{transform:perspective(700px) rotateX(6deg) scale(1.02);opacity:1}100%{transform:rotate(-1.2deg)}}
+#journalTabs{display:flex;gap:6px;margin:8px 0 4px}
+#journalTabs button{flex:1;font:inherit;font-size:17px;font-weight:600;padding:5px;border:1px solid rgba(138,106,54,.6);border-radius:3px;background:transparent;color:#7a5236;cursor:pointer}
+#journalTabs button.sel{background:#2a1c14;color:#efe3c8;border-color:#2a1c14}
+#letterList{display:grid;gap:10px;margin-top:8px}
+.kept{display:block;width:100%;text-align:left;font:inherit;background:#fbf4e2;border:0;border-radius:2px;padding:12px 14px 8px;box-shadow:0 1px 5px rgba(60,40,20,.28);cursor:pointer}
+.kept .hand,.kept .kicker{display:block}
+.kept .kicker{margin-top:6px}
+.badge.mail{background:#efe3c8;color:#7a2a2e}
+@media (prefers-reduced-motion:reduce){#letter.open .paper,#lockArt.rattle{animation:none}}
+body:has(#lock.open) #toast,body:has(#letter.open) #toast{opacity:0}
+
+/* even lines, so a heart never sits alone on the last one */
+#letterText{text-wrap:balance}

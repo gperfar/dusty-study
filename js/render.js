@@ -199,9 +199,11 @@ function draw() {
   R.draw();                                             // the room, its decorations and its light
   if (R.under) R.under();                               // premium pieces that sit beneath the other decorations
   R.decor();
+  drawLetterbox();                                      // the locked box on the desk (letters.js)
   drawSeason();                                         // touches for special dates (seasonal.js, holidays.js)
   R.light(dirt);
   drawPaper();                                          // the painterly paper texture (finish.js)
+  drawLetterGlow();                                     // a note waiting on it
   drawLife();                                           // a moth, a butterfly (life.js)
   drawWebs();
   drawSpiders();
