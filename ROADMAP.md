@@ -201,6 +201,9 @@ Done Dec 2026 as agreed: on by default, press-and-hold to catch, 15 species (the
 ### [x] 19. Things to tap in every room — M
 Done Dec 2026: books (our own tales in the study; old poems and a small encyclopaedia in the library), a botanical plate for every plant with a watering can, a wind-up music box and a trunk of keepsakes in the attic, plus the portrait, the owl, the gramophone and the fire. Texts live in `js/books.js`: to add a page, add an entry. **Only our own words or poems old enough to be out of copyright.** Places to tap are in `CURIOS` in `js/curios.js`, and each opens in the panel from `js/instruments.js`. A tap that sweeps a web never opens anything.
 
+### [x] 20. Rooms that sleep — M
+Done Dec 2026: the key beside the room tabs opens the house keys. A room put to bed grows no webs and loses nothing: its webs wait in the save until it's woken. Free, any time, and one room always stays awake. The daily tidy bonus counts only the rooms that are awake. **Any new room should add its dust sheets to `COVERS` in `js/sleep.js`.**
+
 ## Someday / maybe
 - **Shared household:** both phones tend the same study, and either person's cleaning counts.
 - **Personal dates:** birthdays and anniversaries, entered in Settings and kept only on the phone (the site's code is public).

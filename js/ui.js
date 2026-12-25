@@ -56,6 +56,7 @@ function buy(key, btn) {
   if (kind === 'tool') { state.tools[id] = tier(id) + 1; if (id === 'capacity') state.equipped = state.tools[id]; save(); renderShop(); toast(`${item.name} acquired. ${id === 'reach' ? 'It works right away, with every tool.' : item.desc}`); return; }
   if (kind === 'room') { save(); closeShop(); unlockRoom(id); return; }
   state.decor[id] = true; save(); closeShop();
+  wakeRoom(item.room || 'study', true);                 // a sleeping room wakes for something new
   switchRoom(item.room || 'study');                     // show it where it lives
   celebrate(item.at[0], item.at[1], item.name + '!');
 }
@@ -214,6 +215,8 @@ document.getElementById('skyBtn').addEventListener('click', () => {
 });
 
 // ---------- room tabs ----------
+const KEY_SVG = '<svg class="key" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="12" r="4"/><path d="M11 12h10M17 12v4M20.5 12v3"/></svg>';
+const MOON_SVG = '<svg class="moon" viewBox="0 0 24 24" aria-label="asleep"><path d="M19 15A8 8 0 0 1 9 5a8 8 0 1 0 10 10z"/></svg>';
 // One tab per room you own (with a count of webs waiting elsewhere), plus a teaser for the next room.
 const roomsEl = document.getElementById('rooms');
 function renderRoomTabs() {
@@ -221,13 +224,15 @@ function renderRoomTabs() {
   roomsEl.innerHTML = state.unlocked.map(id => {
     const n = webCount(id);
     const note = id === 'study' && id !== cur && letterWaiting() ? '<span class="badge mail" aria-label="a letter">✉\uFE0E</span>' : '';
-    return `<button class="roomtab${id === cur ? ' active' : ''}" data-room="${id}" aria-pressed="${id === cur}">${ROOMS[id].short}` +
+    return `<button class="roomtab${id === cur ? ' active' : ''}${isAsleep(id) ? ' asleep' : ''}" data-room="${id}" aria-pressed="${id === cur}">${ROOMS[id].short}` + (isAsleep(id) ? MOON_SVG : '') +
       (n && id !== cur ? `<span class="badge" aria-label="${n} webs">${n}</span>` : '') + note + '</button>';
-  }).join('') + (next ? `<button class="roomtab locked" data-unlock="${next}">+ ${ROOMS[next].short}</button>` : '');
+  }).join('') + (next ? `<button class="roomtab locked" data-unlock="${next}">+ ${ROOMS[next].short}</button>` : '') +
+    (state.unlocked.length > 1 ? `<button class="roomtab keys" data-keys aria-label="The house keys: put rooms to bed or wake them">${KEY_SVG}</button>` : '');
   document.getElementById('title').textContent = ROOMS[cur].name;
 }
 roomsEl.addEventListener('click', e => {
   const b = e.target.closest('[data-room]'); if (b) return switchRoom(b.dataset.room);
+  if (e.target.closest('[data-keys]')) return openKeys();
   if (e.target.closest('[data-unlock]')) { openShop(); document.querySelector('#shop .ledger').scrollTop = 0; }
 });
 

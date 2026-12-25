@@ -71,6 +71,7 @@ function drawConservatory() {
   });
   ctx.fillStyle = 'rgba(200,232,220,.06)'; ctx.fillRect(0, 0, 400, 560);                       // a faint green tint in the glass
   ctx.restore();
+  if (dozing) drawBlinds();                              // asleep (sleep.js)
 
   // the iron frame
   ctx.lineCap = 'butt';

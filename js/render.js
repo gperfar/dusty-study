@@ -122,28 +122,30 @@ function draw() {
   const R = ROOMS[curRoom()], dirt = Math.min(1, webs.length / R.max);
   skyStep();
   const pan = panOffset(); if (pan) { ctx.save(); ctx.translate(pan, 0); }
+  const asleep = isAsleep(R.id); dozing = asleep;
   R.draw();                                             // the room, its decorations and its light
   if (R.under) R.under();                               // premium pieces that sit beneath the other decorations
   R.decor();
   drawLetterbox();                                      // the locked box on the desk (letters.js)
-  drawSeason();                                         // touches for special dates (seasonal.js, holidays.js)
-  R.light(dirt);
+  if (!asleep) drawSeason();                                         // touches for special dates (seasonal.js, holidays.js)
+  if (asleep) { drawAsleep(R.id); drawLetterbox(); dozing = false; } else R.light(dirt);   // curtains and dust sheets (sleep.js)
   drawPaper();                                          // the painterly paper texture (finish.js)
   drawLetterGlow();                                     // a note waiting on it
-  drawGlints();                                         // things worth tapping (instruments.js, curios.js)
-  drawLife();                                           // a moth, a butterfly (life.js)
+  if (!asleep) drawGlints();                                         // things worth tapping (instruments.js, curios.js)
+  if (!asleep) drawLife();                                           // a moth, a butterfly (life.js)
   drawWebs();
   drawSpiders();
   if (pan) ctx.restore();
   if (roomPan) drawRoomPan();
+  drawDozeFade();
   if (roomFade > 0) { ctx.fillStyle = `rgba(21,16,14,${roomFade})`; ctx.fillRect(0, 0, VW, VH); roomFade = Math.max(0, roomFade - .05); }
   ctx.restore();
   ctx.strokeStyle = 'rgba(184,145,79,.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(-3, -3, VW + 6, VH + 6, 8); ctx.stroke();
   drawFx();
   drawDuster();
   const clean = Math.max(0, Math.round(100 * (1 - webs.reduce((a, w) => a + w.alive / w.total, 0) / R.max)));
-  const hud = silk + '|' + clean + '|' + streakText() + '|' + curRoom() + '|' + state.unlocked.map(webCount).join();
-  if (hud !== lastHud) { lastHud = hud; silkEl.textContent = fmtSilk(silk); cleanEl.textContent = clean + '% tidy'; streakEl.textContent = streakText(); checkShopHint(); renderRoomTabs(); }
+  const hud = silk + '|' + clean + '|' + streakText() + '|' + curRoom() + asleep + '|' + state.unlocked.map(webCount).join();
+  if (hud !== lastHud) { lastHud = hud; silkEl.textContent = fmtSilk(silk); cleanEl.textContent = asleep ? 'Asleep' : clean + '% tidy'; streakEl.textContent = streakText(); checkShopHint(); renderRoomTabs(); }
   drawGhostHand();
   drawCine();                                           // the spider-catching close-up, over everything
 }

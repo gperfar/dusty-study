@@ -144,13 +144,13 @@ function ambApply() {
 setInterval(() => {                                     // drips on the glass and candle crackles
   if (!AC || AC.state !== 'running' || document.hidden) return;
   if (rainNode && Math.random() < .3) burst(3200 + Math.random() * 2500, 14, .012 + Math.random() * .012, .025);
-  if (settings.candle && Math.random() < (curRoom() === 'library' ? .22 : .06)) {   // the library fire crackles more
+  if (settings.candle && !isAsleep(curRoom()) && Math.random() < (curRoom() === 'library' ? .22 : .06)) {   // the library fire crackles more
     const n = 1 + Math.floor(Math.random() * 3);
     for (let i = 0; i < n; i++) burst(1800 + Math.random() * 3000, 2, .018 + Math.random() * .02, .012, 'highpass', i * (.02 + Math.random() * .05));
   }
 }, 120);
 setInterval(() => {                                     // a slow, soft tick-tock
-  if (!AC || AC.state !== 'running' || document.hidden || !settings.clock) return;
+  if (!AC || AC.state !== 'running' || document.hidden || !settings.clock || isAsleep(curRoom())) return;   // the clocks are stopped in a sleeping room
   tickTock = !tickTock; burst(tickTock ? 3400 : 2700, 18, .022, .018);
 }, 1000);
 document.addEventListener('visibilitychange', () => {
@@ -171,7 +171,7 @@ const WALTZ_EVENTS = (() => { let b = 0; return WALTZ_MELODY.map(([m, d]) => { c
 let music = null;
 function wantMusic() {
   return AC && AC.state === 'running' && !document.hidden && settings.music && typeof state !== 'undefined' && state &&
-    curRoom() === 'study' && showsDecor('gramophone');
+    curRoom() === 'study' && !isAsleep('study') && showsDecor('gramophone');
 }
 function musicNote(midi, when, dur, type, vol) {
   const o = AC.createOscillator(), g = AC.createGain(), f = 440 * Math.pow(2, (midi - 69) / 12);

@@ -143,3 +143,15 @@ body:has(#lock.open) #toast,body:has(#letter.open) #toast{opacity:0}
 .page .txt{white-space:pre-line;font-size:18px;line-height:1.38;margin-top:12px;text-wrap:pretty}
 .page .txt.verse{font-size:17.5px;line-height:1.42}
 .page .num{margin-top:auto;padding-top:12px;text-align:center;font-size:14px;font-style:italic;color:#8a6a36}
+
+/* rooms that sleep */
+.key,.moon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;vertical-align:-4px;flex:none}
+.moon{width:13px;height:13px;margin-left:5px;fill:currentColor;stroke:none;vertical-align:-1px}
+.roomtab.asleep:not(.active){color:#8f8aa6;border-color:rgba(143,138,166,.45);background:rgba(143,138,166,.08)}
+.roomtab.keys{padding:3px 12px}
+#keyList .key{width:26px;height:26px;color:#8a6a36}
+#keyList .dozing .key{color:#7d7896}
+#doze{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 112px);transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:10px;width:max-content}
+#doze[hidden]{display:none}
+#doze span{color:#efe5cc;font-style:italic;font-size:20px;text-shadow:0 1px 6px #000,0 0 14px rgba(0,0,0,.8)}
+#doze .buy{border-color:#c9a45c;font-size:18px;padding:8px 20px;box-shadow:0 4px 18px rgba(0,0,0,.5)}

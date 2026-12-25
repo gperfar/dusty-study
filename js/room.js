@@ -279,7 +279,7 @@ function drawDecor() {
     ctx.fillStyle = '#c9a45c'; ctx.fill();
     ctx.fillStyle = '#8a6a36'; ctx.beginPath(); ctx.ellipse(90, 576, 5, 11, -.65, 0, PI * 2); ctx.fill();
     ctx.font = '15px Georgia, serif';
-    for (let k = 0; k < 2; k++) {
+    if (!dozing) for (let k = 0; k < 2; k++) {
       const ph = ((T + k * 90) % 180) / 180;
       ctx.globalAlpha = Math.sin(ph * PI) * .8; ctx.fillStyle = '#e8c77a';
       ctx.fillText(k ? '♫' : '♪', 98 + ph * 14 + Math.sin(ph * 6) * 3, 568 - ph * 40);

@@ -63,6 +63,7 @@ function drawObservatory() {
   drawSky(SLIT.x0, 0, SLIT.x1 - SLIT.x0, SLIT.bottom);
   if (showsDecor('meteors')) drawMeteors(C);
   ctx.restore();
+  if (dozing) drawShutter();                             // asleep (sleep.js)
   ctx.fillStyle = '#b8914f'; ctx.fillRect(SLIT.x0 - 5, 0, 5, SLIT.bottom + 4); ctx.fillRect(SLIT.x1, 0, 5, SLIT.bottom + 4);
   ctx.fillStyle = 'rgba(255,240,200,.25)'; ctx.fillRect(SLIT.x0 - 5, 0, 1.5, SLIT.bottom); ctx.fillRect(SLIT.x1, 0, 1.5, SLIT.bottom);
   rrect(SLIT.x0 - 8, SLIT.bottom, SLIT.x1 - SLIT.x0 + 16, 7, 1.5, '#8a6a36');

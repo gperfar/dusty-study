@@ -308,7 +308,7 @@ function instrumentAt(p) {
   return null;
 }
 function instrumentTap(p) {                                // a tap that didn't sweep anything away
-  const room = curRoom(); if (roomPan || cine) return;
+  const room = curRoom(); if (roomPan || cine || isAsleep(room)) return;
   const id = room === 'observatory' ? instrumentAt(p) : (CURIOS[room] || []).find(([, hit, , there]) => hit(p) && (!there || there()))?.[0]; if (!id) return;
   if (SURPRISES[id]) { seenHint('tap_' + room); return SURPRISES[id](); }
   setTimeout(() => openInstrument(id), 80);   // a beat, so the same tap can't close it again
