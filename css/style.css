@@ -112,9 +112,9 @@ html,body{margin:0;height:100%;background:#15100e;overflow:hidden;
 #letterKept{text-align:center;margin:22px 0 0}
 #letter.open .paper{animation:unfold .55s ease-out}
 @keyframes unfold{0%{transform:perspective(700px) rotateX(-75deg) scale(.6);opacity:0}70%{transform:perspective(700px) rotateX(6deg) scale(1.02);opacity:1}100%{transform:rotate(-1.2deg)}}
-#journalTabs{display:flex;gap:6px;margin:8px 0 4px}
-#journalTabs button{flex:1;font:inherit;font-size:17px;font-weight:600;padding:5px;border:1px solid rgba(138,106,54,.6);border-radius:3px;background:transparent;color:#7a5236;cursor:pointer}
-#journalTabs button.sel{background:#2a1c14;color:#efe3c8;border-color:#2a1c14}
+.tabs,#journalTabs{display:flex;gap:6px;margin:8px 0 4px}
+.tabs button,#journalTabs button{flex:1;font:inherit;font-size:17px;font-weight:600;padding:5px;border:1px solid rgba(138,106,54,.6);border-radius:3px;background:transparent;color:#7a5236;cursor:pointer}
+.tabs button.sel,#journalTabs button.sel{background:#2a1c14;color:#efe3c8;border-color:#2a1c14}
 #letterList{display:grid;gap:10px;margin-top:8px}
 .kept{display:block;width:100%;text-align:left;font:inherit;background:#fbf4e2;border:0;border-radius:2px;padding:12px 14px 8px;box-shadow:0 1px 5px rgba(60,40,20,.28);cursor:pointer}
 .kept .hand,.kept .kicker{display:block}
@@ -125,3 +125,21 @@ body:has(#lock.open) #toast,body:has(#letter.open) #toast{opacity:0}
 
 /* even lines, so a heart never sits alone on the last one */
 #letterText{text-wrap:balance}
+
+/* the observatory's instruments, close up */
+#insArt{display:block;width:100%;aspect-ratio:320/300;margin:8px 0 10px;border-radius:4px}
+#insArt.winds{cursor:grab;touch-action:none}
+#insArt.focus{animation:focus 1.1s ease-out}
+@keyframes focus{0%{filter:blur(14px)}60%{filter:blur(2.5px)}75%{filter:blur(4px)}100%{filter:blur(0)}}
+#insSay{min-height:5.2em;font-size:16px;text-wrap:pretty}
+#insHow{width:100%}
+@media (prefers-reduced-motion:reduce){#insArt.focus{animation:none}}
+.ticon{flex:none;width:52px;height:52px;border-radius:5px;box-shadow:0 0 0 1px #b8914f}
+
+/* a page of a book */
+.page{height:min(47vh,390px);overflow:auto;box-sizing:border-box;margin:8px 0 10px;padding:20px 22px 12px;background:linear-gradient(90deg,#cfbd94 0,#ebdfc1 5%,#f8f0dc 14%,#fbf4e2 100%);border-radius:3px 6px 6px 3px;box-shadow:inset 0 0 0 1px rgba(138,106,54,.35),3px 3px 0 -1px #e3d5b4,4px 4px 0 -1px rgba(138,106,54,.5);display:flex;flex-direction:column}
+.ledger .page h3{font-size:22px;letter-spacing:0;text-transform:none;font-style:italic;color:#2a1c14;border:0;margin:0;padding:0;line-height:1.15}
+.page p{margin:0}.page .by{font-size:15px;font-style:italic;color:#8a6a36;margin-top:2px}.page .by:empty{display:none}
+.page .txt{white-space:pre-line;font-size:18px;line-height:1.38;margin-top:12px;text-wrap:pretty}
+.page .txt.verse{font-size:17.5px;line-height:1.42}
+.page .num{margin-top:auto;padding-top:12px;text-align:center;font-size:14px;font-style:italic;color:#8a6a36}

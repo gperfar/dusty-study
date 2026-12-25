@@ -51,11 +51,20 @@
 <div id="letter" class="sheet" aria-hidden="true"><div class="paper" role="dialog" aria-label="A letter">
   <p class="hand" id="letterText"></p><p class="hand" id="letterSign"></p><p class="kicker" id="letterKept"></p>
 </div></div>
+<div id="instrument" class="sheet" aria-hidden="true"><div class="ledger" role="dialog" aria-labelledby="insTitle">
+  <header><h2 id="insTitle"></h2><button class="close" id="closeInstrument">Close</button></header>
+  <canvas id="insArt" role="img"></canvas>
+  <div id="insPage" class="page" tabindex="0" hidden></div>
+  <div id="insTabs" class="tabs"></div>
+  <p class="note" id="insSay"></p>
+  <button class="buy use" id="insHow" data-act="how">How it works</button>
+</div></div>
 <div id="shop" class="sheet" aria-hidden="true"><div class="ledger" role="dialog" aria-label="The Curiosity Shop">
   <header><h2>The Curiosity Shop</h2><button class="close" id="closeShop">Close</button></header>
   <p class="purse">You have <b id="purse">0</b> silk to spend.</p>
   <div id="roomList"></div>
-  <h3>Your cleaning tools</h3><div id="ownedTools"></div>
+  <h3>Your cleaning tools</h3><p class="note">How much web you can carry before lifting your finger to empty it. You hold one at a time: tap Use to swap.</p><div id="ownedTools"></div>
+  <h3>Your sweep</h3><p class="note">How wide each stroke cleans. Nothing to equip: it works by itself with whichever tool is in your hand.</p><div id="ownedSweep"></div>
   <h3>Upgrades</h3><div id="toolList"></div>
   <div id="decorList"></div>
   <h3>Save book</h3>
@@ -93,8 +102,13 @@
 <script src="js/spiders.js"></script>
 <script src="js/finish.js"></script>
 <script src="js/life.js"></script>
+<script src="js/tools.js"></script>
 <script src="js/render.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/astro.js"></script>
+<script src="js/instruments.js"></script>
+<script src="js/books.js"></script>
+<script src="js/curios.js"></script>
 <script src="js/letters-data.js"></script>
 <script src="js/letters.js"></script>
 <script src="js/main.js"></script>

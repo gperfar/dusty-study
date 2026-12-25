@@ -158,7 +158,7 @@ function drawFire() {                                    // logs and flickering 
   for (const [col, s, hMax] of layers) {
     ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(176 + (1 - s) * 22, 506);
     for (let i = 0; i <= 6; i++) {
-      const x = 176 + (1 - s) * 22 + i * (48 * s) / 6, h = hMax * (.55 + .45 * Math.abs(Math.sin(T * .17 + i * 1.9 + s * 3))) * (1 - Math.abs(i - 3) / 5);
+      const x = 176 + (1 - s) * 22 + i * (48 * s) / 6, h = hMax * (.55 + .45 * Math.abs(Math.sin(T * .17 + i * 1.9 + s * 3))) * (1 + .7 * Math.max(0, 1 - (T - fireT) / 90)) * (1 - Math.abs(i - 3) / 5);
       ctx.quadraticCurveTo(x - 2, 506 - h * 1.1, x + 2, 506 - h * .5);
     }
     ctx.lineTo(176 + (1 - s) * 22 + 48 * s, 506); ctx.closePath(); ctx.fill();

@@ -91,6 +91,7 @@ function drawAttic() {
   drawTrunks();
   drawPaintingsStack();
   drawDressForm();
+  drawMusicBoxShelf();                                   // it works (curios.js)
   if (!showsDecor('rocker')) drawDustSheet();
   // the oil lamp on the top trunk (its glow is drawn with the light)
   rrect(104, 418, 12, 4, 1.5, '#8a6a36'); ctx.fillStyle = 'rgba(255,226,160,.35)'; ctx.beginPath(); ctx.ellipse(110, 410, 6, 9, 0, 0, PI * 2); ctx.fill();

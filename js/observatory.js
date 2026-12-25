@@ -19,7 +19,7 @@ const OBSERVATORY_SPOTS = [
   strands(250, 320, 30, 40, 120),           // hanging from the dome, right
   corner(180, 519, PI, 1.5 * PI, 26),       // at the foot of the telescope pier, left
   corner(220, 519, -PI / 2, 0, 26),         // at the foot of the telescope pier, right
-  corner(56, 346, 0, PI / 2, 28),           // over the corner of the star chart, left
+  corner(56, 346, 0, PI / 2, 28),           // over the round star chart
   corner(344, 346, PI, PI / 2, 28),         // over the corner of the star chart, right
   corner(40, 520, 0, -PI / 2, 50),          // floor corner, left
   corner(360, 520, PI, 1.5 * PI, 50),       // floor corner, right
@@ -75,7 +75,7 @@ function drawObservatory() {
     ctx.fillStyle = '#2c1c13'; ctx.fillRect(x, 510, 69, 2); ctx.fillStyle = '#6a4630'; ctx.fillRect(x, 448, 69, 1.5);
   }
   rrect(0, 324, 400, 8, 0, '#b8914f'); ctx.fillStyle = 'rgba(255,240,200,.3)'; ctx.fillRect(0, 324, 400, 1.5);
-  drawStarChart(56, 346, 0); drawStarChart(256, 346, 1);
+  drawWallChart(); drawStarChart(256, 346, 1);           // the round one works (instruments.js)
   // floor: dark boards and a brass ring around the telescope
   poly([40, 520, 360, 520, 400, 700, 0, 700], '#3a281c');
   ctx.strokeStyle = 'rgba(0,0,0,.32)'; ctx.lineWidth = 1;
@@ -103,6 +103,7 @@ function drawStarChart(x, y, seed) {                     // a parchment star cha
 function drawTelescope() {                               // the great brass telescope on its stone pier, aimed at the slit
   ctx.fillStyle = '#7a7266'; ctx.fillRect(180, 430, 40, 90); ctx.fillStyle = '#8a8274'; ctx.fillRect(176, 424, 48, 8); ctx.fillRect(176, 512, 48, 8);
   ctx.strokeStyle = 'rgba(40,36,30,.4)'; ctx.lineWidth = 1; for (const y of [452, 476, 500]) { ctx.beginPath(); ctx.moveTo(180, y); ctx.lineTo(220, y); ctx.stroke(); }
+  drawClockDrive();
   rrect(192, 404, 16, 22, 3, '#8a6a36');
   ctx.save(); ctx.translate(200, 404); ctx.rotate(-1.18);
   rrect(-36, -11, 150, 22, 6, '#c9a45c'); rrect(114, -13, 20, 26, 4, '#d6b06a');

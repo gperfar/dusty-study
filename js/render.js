@@ -1,5 +1,5 @@
 'use strict';
-// The Dusty Study: Drawing webs, the duster or vacuum, effects, and each frame.
+// The Dusty Study: Drawing webs, effects, and each frame (the tools are in tools.js).
 // Scripts share one global scope and load in order (see index.html).
 
 function drawWebs() {
@@ -71,80 +71,6 @@ function drawWebs() {
   }
 }
 
-function drawDuster() {
-  if (!ptr.down) return;
-  const x = ptr.x, y = ptr.y;
-  const fill = Math.min(1, snagged.length / cap()), full = fill >= 1;
-  const jig = full ? Math.sin(T * .9) * 1.2 : 0;                 // full duster trembles
-  if (vacuum()) return drawVacuum(x, y, fill, full, jig);
-  ctx.strokeStyle = '#3a2418'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(x + 8, y + 10); ctx.lineTo(x + 34, y + 48); ctx.stroke();
-  const tk = inHand(), rs = reach() / 16;
-  if (tk === 3) { ctx.strokeStyle = '#c9a45c'; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.moveTo(x + 8, y + 10); ctx.lineTo(x + 34, y + 48); ctx.stroke(); }
-  ctx.strokeStyle = '#b8914f'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x + 7, y + 9); ctx.lineTo(x + 10, y + 13); ctx.stroke();
-  const cols = [['#2a2224', '#4a3c3f', '#3a2f31', '#5e4e50'], ['#5a4a42', '#7a675c', '#4a3c36', '#8c7a6c'],
-    ['#d8cdb6', '#c4b89c', '#e6dcc6', '#b8aa8c'], ['#4a1f3a', '#6a2c52', '#3a1830', '#7e3a62']][tk];
-  for (let i = 0; i < 14; i++) {
-    const a = i / 14 * PI * 2 + Math.sin(T * .2 + i) * .08;
-    ctx.fillStyle = cols[i % 4];
-    ctx.beginPath(); ctx.ellipse(x + jig + Math.cos(a) * 8 * rs, y + Math.sin(a) * 8 * rs, 11 * rs, 4 * rs, a, 0, PI * 2); ctx.fill();
-  }
-  ctx.fillStyle = '#1e1819'; ctx.beginPath(); ctx.arc(x + jig, y, 6, 0, PI * 2); ctx.fill();
-  if (snagged.length) { ctx.fillStyle = 'rgba(222,215,200,.9)'; ctx.beginPath(); ctx.arc(x + jig, y, 3 + fill * 11, 0, PI * 2); ctx.fill(); }
-  // capacity ring
-  ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(0,0,0,.35)';
-  const rr = reach() + 6;
-  ctx.beginPath(); ctx.arc(x, y, rr, 0, PI * 2); ctx.stroke();
-  if (fill > 0) {
-    ctx.strokeStyle = full ? `rgba(230,120,90,${.7 + .3 * Math.sin(T * .3)})` : '#d6b06a';
-    ctx.beginPath(); ctx.arc(x, y, rr, -PI / 2, -PI / 2 + fill * PI * 2); ctx.stroke();
-  }
-}
-
-function drawVacuum(x, y, fill, full, jig) {
-  const v = vacuum(), steam = inHand() >= 5;
-  const metal = steam ? '#b8734a' : '#c9a45c', dark = steam ? '#7a4628' : '#8a6a36', shine = steam ? '#e0a27a' : '#ecd08a';
-  // suction streaks drifting into the mouth
-  if (!full) {
-    ctx.strokeStyle = 'rgba(225,232,255,.22)'; ctx.lineWidth = 1;
-    for (let i = 0; i < 8; i++) {
-      const a = i / 8 * PI * 2 + i * .7, ph = (T * .035 + i * .37) % 1, r = v.pull * (1 - ph);
-      ctx.globalAlpha = Math.sin(ph * PI);
-      ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); ctx.lineTo(x + Math.cos(a) * (r - 7), y + Math.sin(a) * (r - 7)); ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-  }
-  // hose from the nozzle neck down and off to the bottom right
-  const th = -0.6, nx = x + jig + 20 * Math.sin(-th), ny = y + 20 * Math.cos(th);
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = '#231b1b'; ctx.lineWidth = 8;
-  ctx.beginPath(); ctx.moveTo(nx, ny); ctx.bezierCurveTo(nx + 18, ny + 40, nx + 70, ny + 30, nx + 90, ny + 140); ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.lineWidth = 8; ctx.setLineDash([1.5, 3]); ctx.stroke(); ctx.setLineDash([]);
-  // nozzle: a flared metal mouth
-  ctx.save(); ctx.translate(x + jig, y); ctx.rotate(th);
-  ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(11, 0); ctx.lineTo(4.5, 21); ctx.lineTo(-4.5, 21); ctx.closePath(); ctx.fillStyle = metal; ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(-7, 2, 2.5, 16);
-  ctx.fillStyle = dark; ctx.fillRect(-6, 13, 12, 3);
-  if (steam) { ctx.fillStyle = shine; for (const rx of [-7, 0, 7]) { ctx.beginPath(); ctx.arc(rx * .8, 7, .9, 0, PI * 2); ctx.fill(); } }
-  ctx.fillStyle = '#120d0d'; ctx.beginPath(); ctx.ellipse(0, 0, 11, 3.6, 0, 0, PI * 2); ctx.fill();
-  ctx.strokeStyle = shine; ctx.lineWidth = 1.4; ctx.stroke();
-  ctx.restore();
-  // little puffs of steam from the copper vacuum
-  if (steam) for (let i = 0; i < 3; i++) {
-    const ph = (T * .02 + i / 3) % 1;
-    ctx.fillStyle = `rgba(230,230,235,${.25 * (1 - ph)})`;
-    ctx.beginPath(); ctx.arc(nx + 14 + ph * 10, ny + 6 - ph * 22, 2 + ph * 4, 0, PI * 2); ctx.fill();
-  }
-  // bag capacity ring
-  const rr = reach() + 6;
-  ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(0,0,0,.35)';
-  ctx.beginPath(); ctx.arc(x, y, rr, 0, PI * 2); ctx.stroke();
-  if (fill > 0) {
-    ctx.strokeStyle = full ? `rgba(230,120,90,${.7 + .3 * Math.sin(T * .3)})` : '#d6b06a';
-    ctx.beginPath(); ctx.arc(x, y, rr, -PI / 2, -PI / 2 + fill * PI * 2); ctx.stroke();
-  }
-}
-
 function drawFx() {
   for (const p of puffs) { ctx.fillStyle = `rgba(${p.c || '222,215,200'},${p.life})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, PI * 2); ctx.fill(); }
   ctx.textAlign = 'center';
@@ -204,6 +130,7 @@ function draw() {
   R.light(dirt);
   drawPaper();                                          // the painterly paper texture (finish.js)
   drawLetterGlow();                                     // a note waiting on it
+  drawGlints();                                         // things worth tapping (instruments.js, curios.js)
   drawLife();                                           // a moth, a butterfly (life.js)
   drawWebs();
   drawSpiders();

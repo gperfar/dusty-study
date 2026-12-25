@@ -209,7 +209,7 @@ cv.addEventListener('pointermove', e => {
 });
 cv.addEventListener('pointerup', () => {
   if (spiderPointerUp()) return;
-  release(); const t = tap; tap = null;
-  if (t && performance.now() - t.t < 600) letterTap(t);
+  const swept = snagged.length || webs.some(w => w.dustedNow); release(); const t = tap; tap = null;
+  if (t && performance.now() - t.t < 600) { letterTap(t); if (!swept) instrumentTap(t); }
 });
 cv.addEventListener('pointercancel', () => { if (!spiderPointerUp()) release(); });

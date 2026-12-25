@@ -4,24 +4,26 @@
 
 // ---------- shop panel ----------
 const shopEl = document.getElementById('shop');
-function itemRow(kicker, name, desc, key, cost, ownedText) {
+function itemRow(kicker, name, desc, key, cost, ownedText, icon = '') {
   const btn = ownedText ? `<button class="buy owned" disabled>${ownedText}</button>`
     : `<button class="buy${silk < cost ? ' poor' : ''}" data-buy="${key}">${cost} silk</button>`;
-  return `<div class="item"><div class="info">${kicker ? `<div class="kicker">${kicker}</div>` : ''}<div class="name">${name}</div>` +
+  return `<div class="item">${icon}<div class="info">${kicker ? `<div class="kicker">${kicker}</div>` : ''}<div class="name">${name}</div>` +
     `${desc ? `<div class="desc">${desc}</div>` : ''}</div>${btn}</div>`;
 }
 function renderShop() {
   document.getElementById('purse').textContent = silk;
   document.getElementById('ownedTools').innerHTML = TOOLS.capacity.tiers.slice(0, tier('capacity') + 1).map((t, i) => {
     const btn = i === inHand() ? '<button class="buy owned" disabled>In hand</button>' : `<button class="buy use" data-use="${i}">Use</button>`;
-    return `<div class="item"><div class="info"><div class="kicker">Level ${i + 1}</div><div class="name">${t.name}</div>` +
-      `<div class="desc">Holds ${t.val}${t.vac ? ', with suction' : ''}.</div></div>${btn}</div>`;
+    return `<div class="item">${toolIcon('capacity', i)}<div class="info"><div class="kicker">Level ${i + 1}</div><div class="name">${t.name}</div>` +
+      `<div class="desc">Holds ${t.val} bits of web${t.vac ? ', and draws in loose threads' : ''}.</div></div>${btn}</div>`;
   }).join('');
+  const sweepNow = TOOLS.reach.tiers[tier('reach')];       // nothing to equip: the sweep works with every tool
+  document.getElementById('ownedSweep').innerHTML = itemRow(`Level ${tier('reach') + 1} of ${TOOLS.reach.tiers.length}`, sweepNow.name, sweepNow.desc, '', 0, 'Always on', toolIcon('reach', tier('reach')));
   document.getElementById('toolList').innerHTML = Object.entries(TOOLS).map(([id, t]) => {
     const k = tier(id), next = t.tiers[k + 1];
-    return next ? itemRow(`${t.label} · level ${k + 2} of ${t.tiers.length}`, next.name, next.desc, 'tool:' + id, next.cost)
-      : itemRow(`${t.label} · level ${k + 1} of ${t.tiers.length}`, t.tiers[k].name, 'The finest there is.', '', 0, 'Owned');
-  }).join('');
+    return next ? itemRow(`${t.label} · level ${k + 2} of ${t.tiers.length}`, next.name, next.desc, 'tool:' + id, next.cost, '', toolIcon(id, k + 1)) : '';
+  }).join('') || '<p class="note">You have the finest of everything.</p>';
+  if (!iconsOn) animateIcons();
   // the next room to open up (only one is offered at a time)
   const next = nextLockedRoom();
   document.getElementById('roomList').innerHTML = next ? '<h3>A bigger house</h3>' +
@@ -33,7 +35,7 @@ function renderShop() {
       : `<div class="item"><div class="info"><div class="name">${d.name}</div><div class="desc">${d.desc}</div></div>` +
         `<button class="buy ${showsDecor(d.id) ? 'on' : 'use'}" data-show="${d.id}" aria-pressed="${showsDecor(d.id)}">${showsDecor(d.id) ? 'Shown' : 'Hidden'}</button></div>`).join('')).join('');
 }
-function openShop() { if (ptr.down) return; document.querySelector('#silk .cta').classList.remove('nudge'); renderShop(); shopEl.classList.add('open'); shopEl.setAttribute('aria-hidden', 'false'); }
+function openShop() { if (ptr.down) return; document.querySelector('#silk .cta').classList.remove('nudge'); renderShop(); shopEl.classList.add('open'); shopEl.setAttribute('aria-hidden', 'false'); animateIcons(); }
 function closeShop() { shopEl.classList.remove('open'); shopEl.setAttribute('aria-hidden', 'true'); }
 function celebrate(x, y, text) {
   floaters.push({ x, y: y - 6, text, life: 1.4, big: true });
@@ -51,7 +53,7 @@ function buy(key, btn) {
     btn.textContent = `${item.cost - silk} short`; setTimeout(renderShop, 1100); return;
   }
   silk -= item.cost; audio(); chime();
-  if (kind === 'tool') { state.tools[id] = tier(id) + 1; if (id === 'capacity') state.equipped = state.tools[id]; save(); renderShop(); toast(`${item.name} acquired. ${item.desc}`); return; }
+  if (kind === 'tool') { state.tools[id] = tier(id) + 1; if (id === 'capacity') state.equipped = state.tools[id]; save(); renderShop(); toast(`${item.name} acquired. ${id === 'reach' ? 'It works right away, with every tool.' : item.desc}`); return; }
   if (kind === 'room') { save(); closeShop(); unlockRoom(id); return; }
   state.decor[id] = true; save(); closeShop();
   switchRoom(item.room || 'study');                     // show it where it lives

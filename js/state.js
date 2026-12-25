@@ -8,15 +8,15 @@ const TOOLS = {
     { name: 'Feather duster', val: 70 },
     { name: 'Ostrich-plume duster', desc: 'Holds 110 bits of web.', val: 110, cost: 1500 },
     { name: 'Lambswool duster', desc: 'Holds 160 bits of web.', val: 160, cost: 4000 },
-    { name: 'The Grand Duster', desc: 'Holds 230. Gilded handle.', val: 230, cost: 9000 },
-    { name: 'Brass hand vacuum', desc: 'Holds 320. Gently draws in loose threads nearby.', val: 320, cost: 20000,
+    { name: 'The Grand Duster', desc: 'Holds 230 bits of web. Gilded handle.', val: 230, cost: 9000 },
+    { name: 'Brass hand vacuum', desc: 'Holds 320 bits of web, and gently draws in loose threads nearby.', val: 320, cost: 20000,
       vac: { pull: 46, force: 1.0, rate: 2 } },
-    { name: 'The Copper Steam Vacuum', desc: 'Holds 450. Strong, steady suction. Deeply satisfying.', val: 450, cost: 45000,
+    { name: 'The Copper Steam Vacuum', desc: 'Holds 450 bits of web. Pulls harder, and from further away. Deeply satisfying.', val: 450, cost: 45000,
       vac: { pull: 64, force: 1.6, rate: 3 } }] },
-  reach: { label: 'Sweep', tiers: [
-    { name: 'Narrow sweep', val: 16 },
-    { name: 'Broad sweep', desc: 'Fuller plumes catch more threads.', val: 20, cost: 3000 },
-    { name: 'Sweeping arc', desc: 'The widest reach of all.', val: 24, cost: 10000 }] },
+  reach: { label: 'Sweep width', tiers: [
+    { name: 'Narrow sweep', desc: 'Where everyone starts.', val: 16 },
+    { name: 'Broad sweep', desc: 'Each stroke cleans 25% wider than at the start.', val: 20, cost: 3000 },
+    { name: 'Sweeping arc', desc: 'Each stroke cleans 50% wider than at the start.', val: 24, cost: 10000 }] },
 };
 const DECOR = [                // room: which room it belongs in (the study unless stated)
   { id: 'fern', name: 'Potted fern', desc: 'Lives atop the bookcase. Very forgiving.', cost: 400, at: [102, 92] },
